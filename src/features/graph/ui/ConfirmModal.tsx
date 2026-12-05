@@ -1,4 +1,5 @@
-// A yes/no dialog for actions that can't be undone (Reset to AI graph).
+// A yes/no dialog for actions that replace or delete the user's work: Reset to
+// AI graph, restoring a backup, removing a saved paper.
 import { useDialog } from './useDialog'
 
 type ConfirmModalProps = {

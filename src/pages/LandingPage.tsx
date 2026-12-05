@@ -1,12 +1,16 @@
-// The first page: what PaperGraph does, and the upload form.
+// The first page: what PaperGraph does, the papers opened before, and the upload form.
 import AppNavbar from '@/app/AppNavbar'
+import type { SavedPaper } from '@/features/library/library'
+import RecentPapers from '@/features/library/RecentPapers'
 import UploadForm from '@/features/upload/UploadForm'
 
 type LandingPageProps = {
   onUpload: (file: File) => void
+  // Reopens a paper saved in this browser.
+  onOpen: (paper: SavedPaper) => void
 }
 
-function LandingPage({ onUpload }: LandingPageProps) {
+function LandingPage({ onUpload, onOpen }: LandingPageProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-base-200">
       <AppNavbar />
@@ -22,6 +26,7 @@ function LandingPage({ onUpload }: LandingPageProps) {
               into an interactive graph. Every node links back to the exact
               passage in the PDF, where you can highlight and take notes.
             </p>
+            <RecentPapers onOpen={onOpen} />
           </div>
 
           <div className="card card-border w-full max-w-sm shrink-0 bg-base-100 shadow-lg">

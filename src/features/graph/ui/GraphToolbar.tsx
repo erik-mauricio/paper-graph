@@ -1,5 +1,7 @@
-// Buttons over the graph: + Node, + Section, and the ⋯ menu (Tidy layout, Reset).
-import { useState, type MouseEvent } from 'react'
+// Buttons over the graph: + Node, + Section, and the ⋯ menu (Tidy layout,
+// export, backup and restore, Reset).
+import { useRef, useState, type MouseEvent } from 'react'
+import type { ExportKind } from '@/features/graph/export/useGraphExport'
 import ConfirmModal from './ConfirmModal'
 
 type GraphToolbarProps = {
@@ -7,12 +9,25 @@ type GraphToolbarProps = {
   onAddNode: () => void
   onAddSection: () => void
   onRelayout: () => void
+  onExport: (kind: ExportKind) => void
+  // A backup file the user picked to restore.
+  onRestoreFile: (file: File) => void
   onReset: () => void
 }
 
+const EXPORTS: { kind: ExportKind; label: string; hint: string }[] = [
+  { kind: 'markdown', label: 'Markdown outline', hint: 'Claims, evidence, quotes, and notes' },
+  { kind: 'image', label: 'Image (PNG)', hint: 'The whole graph as a picture' },
+  { kind: 'backup', label: 'Backup file (JSON)', hint: 'Your edits, to restore later' },
+]
+
+// A menu item with its hint on a second line, so short hints don't wrap into a column.
+const STACKED = 'flex flex-col items-start gap-0'
+
 // Buttons over the top-left of the graph for adding things and tidying up.
-function GraphToolbar({ edited, onAddNode, onAddSection, onRelayout, onReset }: GraphToolbarProps) {
+function GraphToolbar({ edited, onAddNode, onAddSection, onRelayout, onExport, onRestoreFile, onReset }: GraphToolbarProps) {
   const [confirmReset, setConfirmReset] = useState(false)
+  const backupInput = useRef<HTMLInputElement>(null)
 
   // Close the <details> dropdown after picking an item.
   function closeMenu(e: MouseEvent<HTMLElement>) {
@@ -37,10 +52,11 @@ function GraphToolbar({ edited, onAddNode, onAddSection, onRelayout, onReset }: 
         <summary className="btn btn-sm btn-square shadow-sm" aria-label="More graph options">
           ⋯
         </summary>
-        <ul className="dropdown-content menu z-20 mt-1 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+        <ul className="dropdown-content menu z-20 mt-1 w-64 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
           <li>
             <button
               type="button"
+              className={STACKED}
               onClick={(e) => {
                 closeMenu(e)
                 onRelayout()
@@ -48,6 +64,34 @@ function GraphToolbar({ edited, onAddNode, onAddSection, onRelayout, onReset }: 
             >
               Tidy layout
               <span className="text-xs text-base-content/60">Nodes in sections stay put</span>
+            </button>
+          </li>
+          <li className="menu-title pb-1">Export</li>
+          {EXPORTS.map(({ kind, label, hint }) => (
+            <li key={kind}>
+              <button
+                type="button"
+                className={STACKED}
+                onClick={(e) => {
+                  closeMenu(e)
+                  onExport(kind)
+                }}
+              >
+                {label}
+                <span className="text-xs text-base-content/60">{hint}</span>
+              </button>
+            </li>
+          ))}
+          <li className="menu-title pb-1">Your edits</li>
+          <li>
+            <button
+              type="button"
+              onClick={(e) => {
+                closeMenu(e)
+                backupInput.current?.click()
+              }}
+            >
+              Restore from backup…
             </button>
           </li>
           <li className={edited ? '' : 'menu-disabled'}>
@@ -65,6 +109,20 @@ function GraphToolbar({ edited, onAddNode, onAddSection, onRelayout, onReset }: 
           </li>
         </ul>
       </details>
+
+      <input
+        ref={backupInput}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        aria-label="Backup file to restore"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          // Let the same file be picked again.
+          e.target.value = ''
+          if (file) onRestoreFile(file)
+        }}
+      />
 
       {confirmReset && (
         <ConfirmModal

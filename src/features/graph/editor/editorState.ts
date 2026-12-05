@@ -83,26 +83,37 @@ function methodsSection(graph: PaperGraph, positions: Positions): { section: Sec
 export function parseSaved(raw: string | null, aiGraph: PaperGraph): EditorState {
   if (raw) {
     try {
-      const parsed = JSON.parse(raw) as Partial<EditorState> & { version?: number }
-      if (
-        (parsed.version === 1 || parsed.version === 2) &&
-        parsed.graph &&
-        parsed.positions &&
-        Array.isArray(parsed.sections)
-      ) {
-        const saved: EditorState = {
-          graph: parsed.graph,
-          positions: parsed.positions,
-          sections: parsed.sections,
-          edited: Boolean(parsed.edited),
-        }
-        return parsed.version === 1 ? mirror(saved) : saved
-      }
+      const saved = readStored(JSON.parse(raw))
+      if (saved) return saved
     } catch {
       // Bad data: start from the AI graph.
     }
   }
   return fromAi(aiGraph)
+}
+
+// Turns stored data (a localStorage save, or a backup file's state) back into an
+// editor state, mirroring version 1 saves. Null if it isn't a usable save.
+export function readStored(value: unknown): EditorState | null {
+  if (typeof value !== 'object' || value === null) return null
+  const parsed = value as Partial<EditorState> & { version?: number }
+  if (
+    (parsed.version !== 1 && parsed.version !== 2) ||
+    !parsed.graph ||
+    !Array.isArray(parsed.graph.nodes) ||
+    !Array.isArray(parsed.graph.edges) ||
+    !parsed.positions ||
+    !Array.isArray(parsed.sections)
+  ) {
+    return null
+  }
+  const saved: EditorState = {
+    graph: parsed.graph,
+    positions: parsed.positions,
+    sections: parsed.sections,
+    edited: Boolean(parsed.edited),
+  }
+  return parsed.version === 1 ? mirror(saved) : saved
 }
 
 export function toStored(s: EditorState): StoredEditorState {

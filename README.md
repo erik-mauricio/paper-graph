@@ -35,6 +35,7 @@ Upload PDF ──► extractText (pdf.js, in the browser)
                  ├ cache hit? return the saved graph (server/cache.ts) — no API call
                  └ trimPaper (drop references) ─► Gemini with retries ─► graph JSON (shared/graphSchema.ts)
           ──► verifyQuotes: is each quote really in the paper? fix page numbers
+          ──► savePaper: PDF, text, and graph kept in IndexedDB (Recent papers, refresh-safe)
           ──► useGraphEditor: the user's edits on top, saved in localStorage
           ──► Graph view (React Flow) · List view · PDF reader with highlights
 ```
@@ -53,8 +54,10 @@ src/features/graph/
   editor/               the user's edits: editorState.ts (pure rules) + useGraphEditor (React + storage)
   canvas/               the React Flow canvas, node/link/section components, linking gestures
   ui/                   panels, menus, dialogs, and toasts around the canvas
+  export/               Markdown, PNG, and JSON backup exports, and restoring a backup
 src/features/list/      the List view
 src/features/overview/  the Overview view: summary, background, study design (groups, measures), methods
+src/features/library/   the paper id (a hash of the PDF), saved papers in IndexedDB, Recent papers list
 src/features/related/   Related work in the Overview: reviews, papers it builds on, similar papers
 src/features/pdf/       PDF reader, highlights, annotations sidebar
 src/components/         small UI pieces shared by several features
@@ -73,7 +76,8 @@ Imports use aliases: `@/…` is `src/…` and `@shared/…` is `shared/…`. Ser
   - `model/layout.ts` (`toFlowEdge`) does the flip. All wording comes from `model/relations.ts`.
 - **Drawing a link** from A to B means "A is backed by B", except that drawing from evidence onto a claim defaults to the claim being backed (`model/linking.ts`). The relation picker can swap it.
 - **Positions inside a section** are relative to the section's corner. Use `absolutePosition` in `editor/editorState.ts` to get canvas coordinates.
-- **Saved graph format.** Edits are saved per paper in localStorage with a `version`. Version 1 saves (from before the claim-first layout) are mirrored left-to-right when loaded. If you change the stored shape, bump the version and handle old saves in `parseSaved`.
+- **Saved graph format.** Edits are saved per paper in localStorage with a `version`. Version 1 saves (from before the claim-first layout) are mirrored left-to-right when loaded. If you change the stored shape, bump the version and handle old saves in `readStored` (used by both `parseSaved` and backup files).
+- **Where a paper's data lives.** Everything is keyed by the paper id, a hash of the PDF's bytes (`library/paperId.ts`), so renaming a file keeps its edits. The PDF, page text, and AI graph are in IndexedDB (`library/library.ts`, newest 20 kept); graph edits (`graph:<id>`) and highlights (`annotations:<id>`) are in localStorage. The URL hash `#paper=<id>` reopens a saved paper on refresh.
 - **Cache and prompt.** The server cache key includes `PROMPT_VERSION` (`server/extraction/prompt.ts`). Bump it whenever the prompt changes, or old cached graphs keep being served.
 - **Highlight colors** (`features/pdf/highlightColors.ts`) are fixed, not theme colors, because they sit on the white PDF page in both themes. Sections blend them with the theme in `oklab` so the hue doesn't shift.
 - **Theme names** (`paper`, `paper-dark`) appear in `styles/theme.css`, `app/ThemeToggle.tsx`, and the pre-paint script in `index.html`. Change all three together.

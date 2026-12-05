@@ -22,11 +22,14 @@ import type { GraphEditor } from '@/features/graph/editor/useGraphEditor'
 import type { GraphNode } from '@shared/graph'
 import ArgumentEdge from './ArgumentEdge'
 import ArgumentNode from './ArgumentNode'
+import { useGraphExport, type ExportPaper } from '@/features/graph/export/useGraphExport'
+import ConfirmModal from '@/features/graph/ui/ConfirmModal'
 import GraphTip from '@/features/graph/ui/GraphTip'
 import GraphToolbar from '@/features/graph/ui/GraphToolbar'
 import LinkMenu from '@/features/graph/ui/LinkMenu'
 import LockedCard from '@/features/graph/ui/LockedCard'
 import NodePanel from '@/features/graph/ui/NodePanel'
+import NoticeToast from '@/features/graph/ui/NoticeToast'
 import RelationPicker from '@/features/graph/ui/RelationPicker'
 import CanvasHint from './CanvasHint'
 import type { AddNodeRequest, FocusNodeRequest } from './requests'
@@ -44,6 +47,8 @@ const edgeTypes = { argument: ArgumentEdge }
 
 type GraphViewProps = {
   editor: GraphEditor
+  // The paper the graph is from, for exports and backups.
+  paper: ExportPaper
   // Called when the user picks a node (by clicking it or following a link).
   onSelectNode?: (node: GraphNode) => void
   onShowInPdf?: (node: GraphNode) => void
@@ -64,6 +69,7 @@ function GraphView(props: GraphViewProps) {
 
 function GraphCanvas({
   editor,
+  paper,
   onSelectNode,
   onShowInPdf,
   onAddNode,
@@ -165,6 +171,15 @@ function GraphCanvas({
   }
 
   const linking = useLinkGestures({ graph, positions, sections, onAddNode, toLocal, clearSelection })
+
+  // A picture of the graph shouldn't have the selection's dimming in it.
+  async function prepareCapture() {
+    if (!selectedId && !selectedEdgeId) return
+    clearSelection()
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  }
+
+  const exports = useGraphExport({ editor, paper, wrapperRef, prepareCapture })
 
   // ---- Dragging nodes in and out of sections ----
 
@@ -306,6 +321,8 @@ function GraphCanvas({
               onAddNode={() => onAddNode()}
               onAddSection={addSection}
               onRelayout={editor.relayout}
+              onExport={exports.exportAs}
+              onRestoreFile={exports.chooseBackup}
               onReset={() => {
                 setSelectedId(null)
                 editor.resetToAi()
@@ -364,6 +381,24 @@ function GraphCanvas({
           onSetRelation={editor.updateEdge}
           onRemoveLink={(edgeId) => editor.deleteItems({ edgeIds: [edgeId] })}
         />
+      )}
+
+      {exports.pendingRestore && (
+        <ConfirmModal
+          title="Restore this backup?"
+          body={
+            (exports.pendingRestore.otherPaper
+              ? `This backup was made from a different PDF (“${exports.pendingRestore.otherPaper}”), so its quotes may not match this paper. `
+              : '') + 'Your current nodes, links, and sections for this paper will be replaced.'
+          }
+          confirmLabel="Restore backup"
+          onConfirm={exports.confirmRestore}
+          onClose={exports.cancelRestore}
+        />
+      )}
+
+      {exports.notice && (
+        <NoticeToast key={exports.notice.message} notice={exports.notice} onDismiss={exports.dismissNotice} />
       )}
 
       {linking.menu && (
