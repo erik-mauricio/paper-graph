@@ -1,7 +1,7 @@
 // The page after a paper is processed: the graph or list on the left, the PDF
 // (optional) on the right, plus the add/edit node dialog and the undo toast.
 import { useState, type CSSProperties } from 'react'
-import type { PaperGraph, Source } from '@shared/graph'
+import type { PageText, PaperGraph, Source } from '@shared/graph'
 import AppNavbar from '@/app/AppNavbar'
 import GraphView from '@/features/graph/canvas/GraphView'
 import { useGraphEditor } from '@/features/graph/editor/useGraphEditor'
@@ -26,8 +26,9 @@ type ResultsPageProps = {
   // The paper's id (a hash of the PDF), which its saved edits are kept under.
   // "sample" in the dev sample.
   paperId: string
-  // The PDF's first page of text, to look the paper up for related work.
-  firstPage: string
+  // The paper's text, page by page. The first page is used to look the paper
+  // up for related work. Empty in the dev sample.
+  pages: PageText[]
   fileName: string
   onReset: () => void
 }
@@ -37,11 +38,11 @@ type View = 'graph' | 'list' | 'overview'
 // Anything that can be shown in the PDF: a node, or a fact in the overview.
 type Sourced = { source?: Source }
 
-function ResultsPage({ graph, file, paperId, firstPage, fileName, onReset }: ResultsPageProps) {
+function ResultsPage({ graph, file, paperId, pages, fileName, onReset }: ResultsPageProps) {
   const [view, setViewState] = useState<View>('graph')
   // Related work loads the first time the Overview opens, not before.
   const related = useRelatedWork()
-  const relatedRequest = { title: graph.title, firstPage, topic: graph.context?.topic }
+  const relatedRequest = { title: graph.title, firstPage: pages[0]?.text ?? '', topic: graph.context?.topic }
   function setView(next: View) {
     setViewState(next)
     if (next === 'overview') related.start(relatedRequest)
@@ -149,6 +150,7 @@ function ResultsPage({ graph, file, paperId, firstPage, fileName, onReset }: Res
           {view === 'graph' ? (
             <GraphView
               editor={editor}
+              paper={{ id: paperId, fileName, context: graph.context }}
               onSelectNode={pdfOpen ? jumpTo : undefined}
               onShowInPdf={onShowInPdf}
               onAddNode={nodeForm.openAdd}

@@ -76,6 +76,11 @@ export function useGraphEditor(key: string, aiGraph: PaperGraph) {
     setUndo(null)
   }
 
+  // Replaces the whole graph with a restored backup (export/backup.ts).
+  function restore(next: EditorState) {
+    change(() => next)
+  }
+
   // Throws away every edit and goes back to what the AI made.
   function resetToAi() {
     setState(edit.fromAi(aiGraph))
@@ -104,6 +109,7 @@ export function useGraphEditor(key: string, aiGraph: PaperGraph) {
     undoDelete,
     dismissUndo: () => setUndo(null),
     relayout: () => change(edit.relayout),
+    restore,
     resetToAi,
   }
 }
