@@ -255,12 +255,12 @@ function ResultsPage({ graph, file, paperId, pages, fileName, onReset }: Results
 
         {nodeForm.modalProps && <NodeFormModal {...nodeForm.modalProps} />}
 
-        {editor.undo && (
+        {editor.deleteToast && (
           <UndoToast
-            key={editor.undo.at}
-            message={editor.undo.message}
-            onUndo={editor.undoDelete}
-            onDismiss={editor.dismissUndo}
+            key={editor.deleteToast.at}
+            message={editor.deleteToast.message}
+            onUndo={editor.undo}
+            onDismiss={editor.dismissDeleteToast}
           />
         )}
       </div>

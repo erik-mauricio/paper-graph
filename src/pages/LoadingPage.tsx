@@ -1,5 +1,6 @@
-// Progress while a paper is processed: reading, extracting, checking. Also
-// OpeningPage, shown while a saved paper reopens.
+// Progress while a paper is processed: reading, extracting, checking, with the
+// time so far and a Cancel button. Also OpeningPage, shown while a saved paper reopens.
+import { useEffect, useState } from 'react'
 import AppNavbar from '@/app/AppNavbar'
 
 export type LoadingStage = 'reading' | 'extracting' | 'checking'
@@ -13,10 +14,29 @@ const STAGES: { id: LoadingStage; label: string }[] = [
 type LoadingPageProps = {
   fileName: string
   stage: LoadingStage
+  // Stops processing and goes back to the upload page.
+  onCancel: () => void
 }
 
-function LoadingPage({ fileName, stage }: LoadingPageProps) {
+// Seconds since the page appeared, ticking once a second.
+function useElapsedSeconds(): number {
+  const [started] = useState(() => Date.now())
+  const [now, setNow] = useState(started)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return Math.floor((now - started) / 1000)
+}
+
+// "45 s", "1 min 5 s".
+function formatElapsed(seconds: number): string {
+  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`
+}
+
+function LoadingPage({ fileName, stage, onCancel }: LoadingPageProps) {
   const current = STAGES.findIndex((s) => s.id === stage)
+  const elapsed = useElapsedSeconds()
 
   return (
     <div className="flex min-h-dvh flex-col bg-base-200">
@@ -51,9 +71,17 @@ function LoadingPage({ fileName, stage }: LoadingPageProps) {
                 ))}
               </ul>
 
-              <p className="text-sm text-base-content/60">
-                This can take a minute for long papers.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-base-content/60">
+                  This can take a minute for long papers.{' '}
+                  <span className="whitespace-nowrap tabular-nums">
+                    ({formatElapsed(elapsed)})
+                  </span>
+                </p>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
+                  Cancel
+                </button>
+              </div>
             </div>
           </div>
         </div>
