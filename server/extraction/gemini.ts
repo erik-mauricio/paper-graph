@@ -1,8 +1,10 @@
 // Calls Gemini to build the graph: trims the paper, retries busy models with
-// backoff, then tries the next model. Used by server/index.ts.
+// backoff, then tries the next model. A model whose answer isn't a usable graph
+// (bad JSON, no claims) is skipped for the next one. Used by server/index.ts.
 import { GoogleGenAI } from '@google/genai'
 import type { PageText, PaperGraph } from '../../shared/graph.ts'
-import { graphSchema, removeBrokenEdges } from '../../shared/graphSchema.ts'
+import { graphSchema } from '../../shared/graphSchema.ts'
+import { BadOutputError, validateGraph } from '../../shared/validateGraph.ts'
 import { buildPrompt } from './prompt.ts'
 import { trimPaper } from './trimPaper.ts'
 
@@ -63,6 +65,19 @@ async function callGemini(model: string, prompt: string) {
   })
 }
 
+// Turns the model's answer into a checked graph. Throws BadOutputError when it
+// is empty, isn't JSON, or has no usable graph in it.
+function readGraph(text: string | undefined): PaperGraph {
+  if (!text) throw new BadOutputError('empty response')
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    throw new BadOutputError('not valid JSON')
+  }
+  return validateGraph(raw)
+}
+
 // Tries each Gemini model in turn, retrying busy ones with backoff.
 async function generateWithFallback(prompt: string, pageCount: number): Promise<ExtractResult> {
   let lastError: unknown
@@ -78,9 +93,14 @@ async function generateWithFallback(prompt: string, pageCount: number): Promise<
             `total ${usage?.totalTokenCount ?? '?'}`,
         )
 
-        if (!response.text) throw new Error('Gemini returned an empty response.')
-        return { graph: JSON.parse(response.text), model }
+        return { graph: readGraph(response.text), model }
       } catch (error) {
+        // An unusable answer won't get better by asking the same model again.
+        if (error instanceof BadOutputError) {
+          console.warn(`[gemini] ${model} returned unusable output (${error.reason}), trying next model.`)
+          lastError = error
+          break
+        }
         if (!isBusyError(error)) throw error
         lastError = error
 
@@ -109,6 +129,5 @@ export async function extractGraph(pages: PageText[]): Promise<ExtractResult> {
         : 'no references heading found'),
   )
 
-  const result = await generateWithFallback(buildPrompt(trimmed.pages), pages.length)
-  return { ...result, graph: removeBrokenEdges(result.graph) }
+  return generateWithFallback(buildPrompt(trimmed.pages), pages.length)
 }

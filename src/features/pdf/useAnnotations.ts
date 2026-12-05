@@ -1,4 +1,5 @@
-// Highlights, notes, and groups for one PDF, saved in this browser's localStorage.
+// Highlights, notes, and groups for one PDF, saved in this browser's localStorage
+// under the paper's id (library/paperId.ts).
 import { useEffect, useState } from 'react'
 import type { Annotation, AnnotationDraft, AnnotationGroup } from './annotations'
 
@@ -8,15 +9,6 @@ type Stored = {
 }
 
 const EMPTY: Stored = { annotations: [], groups: [] }
-
-// Identifies a PDF well enough to keep its saved data separate from other papers.
-export function paperKey(file: File): string {
-  return `${file.name}:${file.size}:${file.lastModified}`
-}
-
-export function annotationKey(file: File): string {
-  return `annotations:${paperKey(file)}`
-}
 
 function load(key: string): Stored {
   try {

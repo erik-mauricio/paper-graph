@@ -12,6 +12,7 @@ import {
 } from './cache.ts'
 import { extractGraph } from './extraction/gemini.ts'
 import { findRelatedWork, RelatedBusyError } from './related/semanticScholar.ts'
+import { validateGraph } from '../shared/validateGraph.ts'
 
 const PORT = 3001
 
@@ -49,9 +50,16 @@ app.post('/api/extract', async (req, res) => {
   if (req.query.fresh !== '1') {
     const cached = await readCache(key)
     if (cached) {
-      console.log(`[cache] hit ${key.slice(0, 12)} (${cached.model})`)
-      res.json(cached.graph)
-      return
+      // Entries from before validateGraph existed get the same check; one
+      // that fails it is treated as a miss and made again.
+      try {
+        const graph = validateGraph(cached.graph)
+        console.log(`[cache] hit ${key.slice(0, 12)} (${cached.model})`)
+        res.json(graph)
+        return
+      } catch {
+        console.warn(`[cache] ${key.slice(0, 12)} is unusable, extracting again`)
+      }
     }
   }
 

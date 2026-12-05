@@ -22,8 +22,6 @@ function LandingPage({ onUpload }: LandingPageProps) {
               into an interactive graph. Every node links back to the exact
               passage in the PDF, where you can highlight and take notes.
             </p>
-
-         
           </div>
 
           <div className="card card-border w-full max-w-sm shrink-0 bg-base-100 shadow-lg">

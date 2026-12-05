@@ -29,6 +29,30 @@ describe('verifyQuotes', () => {
     expect(result.nodes[0].source).toMatchObject({ page: 2, verified: true })
   })
 
+  it('matches a quote against text with a ligature character, as "Show in PDF" does', () => {
+    // The PDF has the single "ﬁ" ligature; the model writes "fi".
+    const ligature = [{ page: 1, text: 'The ﬁrst result was signiﬁcant.' }]
+    const result = verifyQuotes(graphWith('The first result was significant.', 1), ligature)
+    expect(result.nodes[0].source?.verified).toBe(true)
+  })
+
+  it('ignores spacing differences between the quote and the PDF text', () => {
+    const spaced = [{ page: 1, text: 'accuracy of 9 1 . 2 %\non the test set' }]
+    const result = verifyQuotes(graphWith('accuracy of 91.2% on the test set', 1), spaced)
+    expect(result.nodes[0].source?.verified).toBe(true)
+  })
+
+  it('matches curly quotes against straight ones', () => {
+    const curly = [{ page: 1, text: 'the so-called “gold standard”' }]
+    const result = verifyQuotes(graphWith('the so-called "gold standard"', 1), curly)
+    expect(result.nodes[0].source?.verified).toBe(true)
+  })
+
+  it('does not count an empty quote as verified', () => {
+    const result = verifyQuotes(graphWith('  ', 1), pages)
+    expect(result.nodes[0].source?.verified).toBe(false)
+  })
+
   it('flags quotes that are not in the paper', () => {
     const result = verifyQuotes(graphWith('a sentence the paper never says', 1), pages)
     expect(result.nodes[0].source?.verified).toBe(false)

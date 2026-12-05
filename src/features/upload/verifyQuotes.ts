@@ -1,30 +1,32 @@
 // Checks each node's quote against the paper's text and marks it verified or not
 // (and fixes the page number if the quote is on another page).
 import type { Fact, GraphNode, PageText, PaperContext, PaperGraph, Source } from '@shared/graph'
+import { foldAll } from '@/features/pdf/foldText'
 
-// Makes text comparable: lowercase, straight quotes, no hyphens or dashes,
-// single spaces. Hyphens are dropped because a word like "text-based" that wraps
-// at a line end is rejoined as "textbased" when the PDF is read (matches findQuote).
-function normalize(text: string): string {
+// Each page's folded text, worked out once per page rather than once per quote.
+const foldedPages = new WeakMap<PageText, string>()
+function foldedText(page: PageText): string {
+  let text = foldedPages.get(page)
+  if (text === undefined) {
+    text = foldAll(page.text)
+    foldedPages.set(page, text)
+  }
   return text
-    .toLowerCase()
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[­‐-―-]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 // Checks one quote. If it's on a different page than stated, fixes the page.
-function verifySource(source: Source, pages: PageText[]): Source {
-  const quote = normalize(source.quote)
+// Text is compared the same way "Show in PDF" finds quotes (foldText.ts), so a
+// quote marked verified can always be found in the PDF.
+export function verifySource(source: Source, pages: PageText[]): Source {
+  const quote = foldAll(source.quote)
+  if (!quote) return { ...source, verified: false }
   const statedPage = pages.find((p) => p.page === source.page)
 
-  if (statedPage && normalize(statedPage.text).includes(quote)) {
+  if (statedPage && foldedText(statedPage).includes(quote)) {
     return { ...source, verified: true }
   }
 
-  const actualPage = pages.find((p) => normalize(p.text).includes(quote))
+  const actualPage = pages.find((p) => foldedText(p).includes(quote))
   if (actualPage) {
     return { ...source, page: actualPage.page, verified: true }
   }

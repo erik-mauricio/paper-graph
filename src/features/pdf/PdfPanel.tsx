@@ -2,7 +2,7 @@
 // Used by pages/ResultsPage.tsx.
 import { useState } from 'react'
 import { nextNonce } from './pdf'
-import { annotationKey, useAnnotations } from './useAnnotations'
+import { useAnnotations } from './useAnnotations'
 import type { Annotation, AnnotationDraft, FocusRequest } from './annotations'
 import AnnotationsPanel from './AnnotationsPanel'
 import PdfViewer from './PdfViewer'
@@ -10,6 +10,8 @@ import type { HighlightOptions } from './SelectionToolbar'
 
 type PdfPanelProps = {
   file: File
+  // Where this paper's highlights are saved (library/paperId.ts annotationsKey).
+  storageKey: string
   // Jump requests from the graph or list (e.g. "Show in PDF").
   quoteFocus: FocusRequest | null
   // Turns a highlight into a graph node.
@@ -17,8 +19,8 @@ type PdfPanelProps = {
 }
 
 // The PDF viewer plus its annotations sidebar.
-function PdfPanel({ file, quoteFocus, onAddToGraph }: PdfPanelProps) {
-  const store = useAnnotations(annotationKey(file))
+function PdfPanel({ file, storageKey, quoteFocus, onAddToGraph }: PdfPanelProps) {
+  const store = useAnnotations(storageKey)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [focusNote, setFocusNote] = useState(false)
   const [showAnnotations, setShowAnnotations] = useState(false)

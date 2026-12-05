@@ -15,7 +15,7 @@ import { useRelatedWork } from '@/features/related/useRelatedWork'
 import type { FocusRequest } from '@/features/pdf/annotations'
 import PdfPanel from '@/features/pdf/PdfPanel'
 import { nextNonce } from '@/features/pdf/pdf'
-import { paperKey } from '@/features/pdf/useAnnotations'
+import { annotationsKey, graphKey } from '@/features/library/paperId'
 import { useSplitPane } from './useSplitPane'
 import { DockButton, ViewTab } from './ViewSwitch'
 
@@ -23,6 +23,9 @@ type ResultsPageProps = {
   graph: PaperGraph
   // The uploaded PDF. Null in the dev sample, which has no PDF.
   file: File | null
+  // The paper's id (a hash of the PDF), which its saved edits are kept under.
+  // "sample" in the dev sample.
+  paperId: string
   // The PDF's first page of text, to look the paper up for related work.
   firstPage: string
   fileName: string
@@ -34,7 +37,7 @@ type View = 'graph' | 'list' | 'overview'
 // Anything that can be shown in the PDF: a node, or a fact in the overview.
 type Sourced = { source?: Source }
 
-function ResultsPage({ graph, file, firstPage, fileName, onReset }: ResultsPageProps) {
+function ResultsPage({ graph, file, paperId, firstPage, fileName, onReset }: ResultsPageProps) {
   const [view, setViewState] = useState<View>('graph')
   // Related work loads the first time the Overview opens, not before.
   const related = useRelatedWork()
@@ -53,7 +56,7 @@ function ResultsPage({ graph, file, firstPage, fileName, onReset }: ResultsPageP
   const [focus, setFocus] = useState<FocusRequest | null>(null)
 
   // The user's edits to the graph, saved per paper in this browser.
-  const editor = useGraphEditor(file ? `graph:${paperKey(file)}` : 'graph:sample', graph)
+  const editor = useGraphEditor(graphKey(paperId), graph)
   const nodeForm = useNodeForm(editor)
 
   // Scrolls the PDF to a node's (or fact's) quote, without changing what's on screen.
@@ -185,7 +188,7 @@ function ResultsPage({ graph, file, firstPage, fileName, onReset }: ResultsPageP
               } ${pdfOpen ? 'lg:block' : 'lg:hidden'}`}
               style={{ '--pdf-width': `${split.width}%` } as CSSProperties}
             >
-              <PdfPanel file={file} quoteFocus={focus} onAddToGraph={nodeForm.openFromHighlight} />
+              <PdfPanel file={file} storageKey={annotationsKey(paperId)} quoteFocus={focus} onAddToGraph={nodeForm.openFromHighlight} />
             </section>
           </>
         )}
