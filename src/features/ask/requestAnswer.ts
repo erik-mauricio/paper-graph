@@ -1,8 +1,9 @@
 // Sends a question about the paper to the server (POST /api/ask) and returns the answer.
 import type { AskAnswer, AskRequest } from '@shared/ask'
+import { apiFetch } from '@/features/access/apiFetch'
 
 export async function requestAnswer(request: AskRequest): Promise<AskAnswer> {
-  const response = await fetch('/api/ask', {
+  const response = await apiFetch('/api/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),

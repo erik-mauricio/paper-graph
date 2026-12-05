@@ -29,3 +29,6 @@ server/.cache/
 # Playwright
 /test-results/
 /playwright-report/
+
+# Vercel (scripts/build-vercel.mjs output and `vercel link`)
+.vercel

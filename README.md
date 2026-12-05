@@ -10,6 +10,7 @@ It's a course project aimed at students and early-career programmers reading tec
 npm install
 echo "GEMINI_API_KEY=your-key" > .env   # optional: GEMINI_MODEL=... to try a model first
 # optional, for reliable related-work lookups: SEMANTIC_SCHOLAR_API_KEY=... (free from semanticscholar.org)
+# optional, to require a code to use the app: ACCESS_CODE=...
 npm run dev                             # app on http://localhost:5173, API on :3001
 ```
 
@@ -25,13 +26,31 @@ Open **http://localhost:5173/?sample** to work on the UI with a built-in sample 
 | `npm run test:e2e` | Browser tests (Playwright, in `e2e/`) against `/?sample` on port 5199. They use your installed Chrome. |
 | `npm run typecheck` | TypeScript only |
 | `npm run server` | Only the API server |
+| `npm run build:vercel` | Build, then package the app for Vercel in `.vercel/output` (see Deploying) |
+
+## Deploying (Vercel, free plan)
+
+The site is served as static files and the Express API runs as a Vercel function. `scripts/build-vercel.mjs` writes both in Vercel's Build Output format, and `vercel.json` tells Vercel to run it.
+
+1. On vercel.com: **Add New → Project**, import this GitHub repo, and keep the settings `vercel.json` fills in.
+2. Under **Settings → Environment Variables**, add:
+   - `GEMINI_API_KEY` (required)
+   - `ACCESS_CODE` (recommended): a code you give participants. Without it, anyone with the link can use your Gemini quota.
+   - `SEMANTIC_SCHOLAR_API_KEY` (optional)
+3. Deploy. Every push to `main` deploys again; other branches get preview links.
+
+Things to know:
+- The server cache is off on Vercel (functions can't keep files), so each upload calls Gemini, and the same paper can come out slightly differently for two people. A paper a person has opened is saved in their browser, so it doesn't change for them.
+- API calls can run for up to 300 seconds (`maxDuration` in the build script). That needs Vercel's **Fluid compute**, which is on by default for new projects; without it the Hobby plan stops calls at 60 seconds.
+- Changing `ACCESS_CODE` takes effect on the next deploy. Anyone with the old code is asked for the new one.
+- On Gemini's free tier, rate limits are low and Google may use what is sent to improve its products. Tell study participants.
 
 ## How it works
 
 ```
 Upload PDF ──► extractText (pdf.js, in the browser)
                  └ cleanPageText: line breaks kept, running headers dropped, hyphenated words joined
-          ──► POST /api/extract (server/index.ts)
+          ──► POST /api/extract (server/app.ts)
                  ├ cache hit? return the saved graph (server/cache.ts) — no API call
                  └ trimPaper (drop references) ─► Gemini with retries ─► graph JSON (shared/graphSchema.ts)
           ──► verifyQuotes: is each quote really in the paper? fix page numbers
@@ -44,10 +63,12 @@ Upload PDF ──► extractText (pdf.js, in the browser)
 
 ```
 shared/                 types + JSON schema used by both server and app
-server/                 Express API: index.ts (routes), cache.ts, gemini.ts (model fallback and retries),
+server/                 Express API: app.ts (routes), index.ts (runs it locally), vercel.ts (runs it on
+                        Vercel), access.ts (ACCESS_CODE), cache.ts, gemini.ts (model fallback and retries),
                         extraction/ (graph prompt, trimming), ask/ (questions about the paper),
                         related/ (Semantic Scholar lookups)
 src/app/                entry point, top-level flow (App.tsx), navbar, theme toggle
+src/features/access/    the access code screen, and apiFetch (every API call goes through it)
 src/pages/              Landing, Loading, Error, Results (the main screen)
 src/features/upload/    picking a PDF, reading its text, calling the API, checking quotes
 src/features/graph/

@@ -1,6 +1,7 @@
 // Saves finished graphs in server/.cache/, one JSON file per paper, keyed by a
 // hash of the page text and PROMPT_VERSION. Related-work lookups are saved there
-// too, for a week, and answers to questions about a paper. Used by index.ts.
+// too, for a week, and answers to questions about a paper. Used by app.ts.
+// Turned off on Vercel (see CACHE_ON).
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -13,6 +14,10 @@ import { PROMPT_VERSION } from './extraction/prompt.ts'
 // Finished graphs are saved here, one JSON file per paper, so the same paper
 // never costs a second API call.
 const CACHE_DIR = join(import.meta.dirname, '.cache')
+
+// Off on Vercel, where functions can't keep files. The cache is mostly a help
+// while developing, so nothing else changes without it.
+const CACHE_ON = !process.env.VERCEL
 
 export type CacheEntry = {
   graph: PaperGraph
@@ -28,6 +33,7 @@ export function cacheKey(pages: PageText[]): string {
 }
 
 export async function readCache(key: string): Promise<CacheEntry | null> {
+  if (!CACHE_ON) return null
   try {
     return JSON.parse(await readFile(join(CACHE_DIR, `${key}.json`), 'utf8'))
   } catch {
@@ -36,6 +42,7 @@ export async function readCache(key: string): Promise<CacheEntry | null> {
 }
 
 export async function writeCache(key: string, entry: CacheEntry): Promise<void> {
+  if (!CACHE_ON) return
   try {
     await mkdir(CACHE_DIR, { recursive: true })
     await writeFile(join(CACHE_DIR, `${key}.json`), JSON.stringify(entry, null, 2))
@@ -65,6 +72,7 @@ export function relatedCacheKey(request: RelatedRequest): string {
 }
 
 export async function readRelatedCache(key: string): Promise<RelatedWork | null> {
+  if (!CACHE_ON) return null
   try {
     const entry: RelatedCacheEntry = JSON.parse(await readFile(join(CACHE_DIR, `${key}.json`), 'utf8'))
     if (Date.now() - new Date(entry.createdAt).getTime() > RELATED_MAX_AGE_MS) return null
@@ -75,6 +83,7 @@ export async function readRelatedCache(key: string): Promise<RelatedWork | null>
 }
 
 export async function writeRelatedCache(key: string, related: RelatedWork): Promise<void> {
+  if (!CACHE_ON) return
   try {
     await mkdir(CACHE_DIR, { recursive: true })
     const entry: RelatedCacheEntry = { related, createdAt: new Date().toISOString() }
@@ -97,6 +106,7 @@ export function askCacheKey(request: AskRequest): string {
 }
 
 export async function readAskCache(key: string): Promise<AskAnswer | null> {
+  if (!CACHE_ON) return null
   try {
     return JSON.parse(await readFile(join(CACHE_DIR, `${key}.json`), 'utf8')).answer
   } catch {
@@ -105,6 +115,7 @@ export async function readAskCache(key: string): Promise<AskAnswer | null> {
 }
 
 export async function writeAskCache(key: string, answer: AskAnswer): Promise<void> {
+  if (!CACHE_ON) return
   try {
     await mkdir(CACHE_DIR, { recursive: true })
     await writeFile(join(CACHE_DIR, `${key}.json`), JSON.stringify({ answer, createdAt: new Date().toISOString() }, null, 2))
