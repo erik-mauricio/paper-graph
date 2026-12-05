@@ -1,5 +1,5 @@
 // Answers a student's question about the paper with Gemini, from the paper's
-// own text, citing word-for-word passages (POST /api/ask in server/index.ts).
+// own text, citing word-for-word passages (POST /api/ask in server/app.ts).
 import type { AskAnswer, AskRequest } from '../../shared/ask.ts'
 import { trimPaper } from '../extraction/trimPaper.ts'
 import { generateJson } from '../gemini.ts'

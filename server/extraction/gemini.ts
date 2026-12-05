@@ -1,6 +1,6 @@
 // Builds the graph with Gemini: trims the paper, asks for a graph that follows
 // graphSchema, and checks the answer with validateGraph (an unusable answer
-// moves on to the next model; see ../gemini.ts). Used by server/index.ts.
+// moves on to the next model; see ../gemini.ts). Used by server/app.ts.
 import type { PageText, PaperGraph } from '../../shared/graph.ts'
 import { graphSchema } from '../../shared/graphSchema.ts'
 import { validateGraph } from '../../shared/validateGraph.ts'
