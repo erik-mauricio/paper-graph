@@ -1,5 +1,6 @@
 // The JSON schema Gemini must follow (matches shared/graph.ts), and a cleanup
-// for links to missing nodes. Used by server/extraction/gemini.ts.
+// for links to missing nodes. Used by server/extraction/gemini.ts; the cleanup
+// runs as part of validateGraph.ts.
 import type { PaperGraph } from './graph.ts'
 
 // A page number plus a word-for-word quote.

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { requestGraph } from '@/features/upload/requestGraph'
 import { extractText } from '@/features/upload/extractText'
+import { adoptOldSaves, computePaperId } from '@/features/library/paperId'
 import { verifyQuotes } from '@/features/upload/verifyQuotes'
 import ErrorPage from '@/pages/ErrorPage'
 import LandingPage from '@/pages/LandingPage'
@@ -17,6 +18,8 @@ const useSample =
 
 function App() {
   const [file, setFile] = useState<File | null>(null)
+  // A hash of the PDF's bytes; the user's edits and highlights are saved under it.
+  const [paperId, setPaperId] = useState('')
   const [graph, setGraph] = useState<PaperGraph | null>(null)
   // The first page's text, used to look the paper up for related work.
   const [firstPage, setFirstPage] = useState('')
@@ -28,6 +31,7 @@ function App() {
       <ResultsPage
         graph={sampleGraph}
         file={null}
+        paperId="sample"
         firstPage=""
         fileName="sample.pdf"
         onReset={() => (window.location.search = '')}
@@ -42,6 +46,9 @@ function App() {
     setStage('reading')
 
     try {
+      const id = await computePaperId(newFile)
+      adoptOldSaves(newFile, id)
+      setPaperId(id)
       const pages = await extractText(newFile)
       setFirstPage(pages[0]?.text ?? '')
       setStage('extracting')
@@ -77,7 +84,7 @@ function App() {
     return <LoadingPage fileName={file.name} stage={stage} />
   }
 
-  return <ResultsPage graph={graph} file={file} firstPage={firstPage} fileName={file.name} onReset={reset} />
+  return <ResultsPage graph={graph} file={file} paperId={paperId} firstPage={firstPage} fileName={file.name} onReset={reset} />
 }
 
 export default App

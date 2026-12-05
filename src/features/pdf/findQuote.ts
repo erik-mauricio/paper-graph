@@ -1,31 +1,8 @@
 // Finds a quote inside a rendered pdf.js text layer and returns a DOM Range
-// covering it.
-//
-// PDF text is messy: words are split across spans, lines end in hyphens,
-// "fi" may be a single ligature character, and quotes may be curly. So we
-// compare a folded version of both texts with whitespace and dashes removed,
-// keeping a map from each folded character back to its spot in the DOM.
-
-// Whitespace, soft hyphens, and the various dashes.
-const SKIP = /[\s­‐-―-]/
-
-function fold(char: string): string {
-  return char
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[‘’‛′]/g, "'")
-    .replace(/[“”„″]/g, '"')
-}
-
-function foldAll(text: string): string {
-  let out = ''
-  for (const char of text) {
-    for (const c of fold(char)) {
-      if (!SKIP.test(c)) out += c
-    }
-  }
-  return out
-}
+// covering it. Both texts are folded (foldText.ts) so ligatures, curly quotes,
+// hyphens and line breaks don't get in the way, keeping a map from each folded
+// character back to its spot in the DOM.
+import { SKIP, fold, foldAll } from './foldText'
 
 type Position = { node: Text; offset: number }
 
