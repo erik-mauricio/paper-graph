@@ -32,7 +32,9 @@ const GROUP_ROLES = ['control', 'treatment', 'comparison'] as const
 const oneOf = <T extends string>(options: readonly T[], value: unknown): value is T =>
   options.includes(value as T)
 
-function toSource(value: unknown): Source | null {
+// A page number and a non-empty quote, or null. Also checks the citations in
+// answers to questions (server/ask/ask.ts).
+export function toSource(value: unknown): Source | null {
   if (!isObject(value) || !isText(value.quote)) return null
   const page = value.page
   if (typeof page !== 'number' || !Number.isInteger(page) || page < 1) return null
@@ -96,6 +98,9 @@ function toContext(value: unknown): PaperContext | undefined {
       groups: listOf(study.groups, toGroup),
       measures: listOf(study.measures, toFact),
     },
+    // Kept missing (not empty) when absent, so "the paper states none" and
+    // "not extracted" stay different.
+    ...(Array.isArray(value.limitations) && { limitations: listOf(value.limitations, toFact) }),
   }
 }
 

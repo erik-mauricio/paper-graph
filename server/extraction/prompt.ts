@@ -3,7 +3,7 @@
 import type { PageText } from '../../shared/graph.ts'
 
 // Bump this whenever INSTRUCTIONS change, so cached graphs from the old prompt are not reused.
-export const PROMPT_VERSION = 3
+export const PROMPT_VERSION = 4
 
 const INSTRUCTIONS = `
 You are analyzing a research paper to help a student understand it: what it is about,
@@ -33,6 +33,10 @@ Find:
        compared condition (a competing method, a different dose). Say exactly what each
        group got or did. Leave this empty if the study compares no groups or conditions.
      - "measures": 1 to 4 points on what was measured or compared to judge the outcome.
+   - "limitations": 0 to 4 limitations the authors themselves state (often in a
+     "Limitations" or "Discussion" section): what the study can't show, who it may not
+     apply to, or what could have biased it. Only what the paper says, not your own
+     criticism. Leave this empty if the paper states none.
 3. The main claims the paper argues for (usually 3 to 8). A claim is a conclusion the
    authors want the reader to accept.
 4. The evidence for or against those claims: specific results, data, or citations.

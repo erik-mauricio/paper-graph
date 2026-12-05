@@ -2,11 +2,17 @@
 // whole-card drop target, and quick-actions bar. Registered in GraphView.tsx.
 import { Handle, NodeToolbar, Position, useConnection, type NodeProps } from '@xyflow/react'
 import { useContext } from 'react'
-import type { ArgumentFlowNode } from '@/features/graph/model/layout'
+import type { ArgumentFlowNode, ClaimWeakness } from '@/features/graph/model/layout'
 import { NODE_HEIGHT, NODE_WIDTH } from '@/features/graph/model/layout'
 import { TYPE_BADGE, TYPE_BORDER, typeLabel } from '@/components/nodeTypes'
 import LockIcon from '@/components/LockIcon'
 import { GraphActionsContext } from './graphActions'
+
+// Warnings on claims nothing backs up (graphQueries getWeakSpots).
+const WEAKNESS: Record<ClaimWeakness, { label: string; title: string }> = {
+  'no-evidence': { label: 'no evidence', title: 'Nothing in the graph backs up or challenges this claim' },
+  'only-challenged': { label: 'only challenged', title: 'Everything linked to this claim challenges it' },
+}
 
 function ArgumentNode({ id, data, selected }: NodeProps<ArgumentFlowNode>) {
   const { node } = data
@@ -95,12 +101,18 @@ function ArgumentNode({ id, data, selected }: NodeProps<ArgumentFlowNode>) {
             edited
           </span>
         )}
-        {node.source?.verified === false && (
-          <span
-            className="badge badge-xs badge-warning ml-auto"
-            title="This quote was not found in the paper's text"
-          >
-            unverified
+        {(data.weakness || node.source?.verified === false) && (
+          <span className="ml-auto flex gap-1">
+            {data.weakness && (
+              <span className="badge badge-xs badge-warning" title={WEAKNESS[data.weakness].title}>
+                {WEAKNESS[data.weakness].label}
+              </span>
+            )}
+            {node.source?.verified === false && (
+              <span className="badge badge-xs badge-warning" title="This quote was not found in the paper's text">
+                unverified
+              </span>
+            )}
           </span>
         )}
       </div>

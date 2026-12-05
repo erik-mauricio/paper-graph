@@ -44,7 +44,8 @@ Upload PDF ──► extractText (pdf.js, in the browser)
 
 ```
 shared/                 types + JSON schema used by both server and app
-server/                 Express API: index.ts (routes), cache.ts, extraction/ (Gemini, prompt, trimming),
+server/                 Express API: index.ts (routes), cache.ts, gemini.ts (model fallback and retries),
+                        extraction/ (graph prompt, trimming), ask/ (questions about the paper),
                         related/ (Semantic Scholar lookups)
 src/app/                entry point, top-level flow (App.tsx), navbar, theme toggle
 src/pages/              Landing, Loading, Error, Results (the main screen)
@@ -58,6 +59,7 @@ src/features/graph/
 src/features/list/      the List view
 src/features/overview/  the Overview view: summary, background, study design (groups, measures), methods
 src/features/library/   the paper id (a hash of the PDF), saved papers in IndexedDB, Recent papers list
+src/features/ask/       Ask the paper: the side panel, its conversation, and "Explain this" on a node
 src/features/related/   Related work in the Overview: reviews, papers it builds on, similar papers
 src/features/pdf/       PDF reader, highlights, annotations sidebar
 src/components/         small UI pieces shared by several features
@@ -78,7 +80,9 @@ Imports use aliases: `@/…` is `src/…` and `@shared/…` is `shared/…`. Ser
 - **Positions inside a section** are relative to the section's corner. Use `absolutePosition` in `editor/editorState.ts` to get canvas coordinates.
 - **Saved graph format.** Edits are saved per paper in localStorage with a `version`. Version 1 saves (from before the claim-first layout) are mirrored left-to-right when loaded. If you change the stored shape, bump the version and handle old saves in `readStored` (used by both `parseSaved` and backup files).
 - **Where a paper's data lives.** Everything is keyed by the paper id, a hash of the PDF's bytes (`library/paperId.ts`), so renaming a file keeps its edits. The PDF, page text, and AI graph are in IndexedDB (`library/library.ts`, newest 20 kept); graph edits (`graph:<id>`) and highlights (`annotations:<id>`) are in localStorage. The URL hash `#paper=<id>` reopens a saved paper on refresh.
-- **Cache and prompt.** The server cache key includes `PROMPT_VERSION` (`server/extraction/prompt.ts`). Bump it whenever the prompt changes, or old cached graphs keep being served.
+- **Cache and prompt.** The server cache key includes `PROMPT_VERSION` (`server/extraction/prompt.ts`). Bump it whenever the prompt changes, or old cached graphs keep being served. Answers to questions work the same way with `ASK_PROMPT_VERSION` (`server/ask/prompt.ts`).
+- **Weak spots** (`getWeakSpots` in `model/graphQueries.ts`) are worked out from the graph, not from the AI: claims nothing backs up, claims that are only challenged, and quotes not found in the PDF. They update as the user edits.
+- **Limitations** in the Overview are only what the paper itself states. `context.limitations` is missing for graphs made before it was extracted (show nothing) and empty when the paper states none (say so).
 - **Highlight colors** (`features/pdf/highlightColors.ts`) are fixed, not theme colors, because they sit on the white PDF page in both themes. Sections blend them with the theme in `oklab` so the hue doesn't shift.
 - **Theme names** (`paper`, `paper-dark`) appear in `styles/theme.css`, `app/ThemeToggle.tsx`, and the pre-paint script in `index.html`. Change all three together.
 - **Testing the retry path:** `SIMULATE_BUSY=1 npm run server` makes every Gemini call fail as "busy".

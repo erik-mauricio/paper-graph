@@ -90,6 +90,22 @@ export const sampleGraph: PaperGraph = {
         },
       ],
     },
+    limitations: [
+      {
+        text: 'Wrist trackers only estimate sleep stages, so deep-sleep times may be off.',
+        source: {
+          page: 11,
+          quote: 'Consumer wrist-worn trackers provide only approximate estimates of sleep staging.',
+        },
+      },
+      {
+        text: 'Students chose how long to sleep, so other differences between them may explain part of the effect.',
+        source: {
+          page: 11,
+          quote: 'Because sleep duration was not experimentally manipulated, we cannot rule out confounding by unmeasured factors.',
+        },
+      },
+    ],
   },
   nodes: [
     {

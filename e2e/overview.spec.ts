@@ -92,3 +92,9 @@ test('related work shows an error with a retry', async ({ page }) => {
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByText("Couldn't find this paper on Semantic Scholar")).toBeVisible()
 })
+
+test('Overview tab shows the limitations the authors state', async ({ page }) => {
+  await page.getByRole('tab', { name: 'Overview' }).click()
+  await expect(page.getByRole('heading', { name: 'Limitations' })).toBeVisible()
+  await expect(page.getByText('Wrist trackers only estimate sleep stages')).toBeVisible()
+})

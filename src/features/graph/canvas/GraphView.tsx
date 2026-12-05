@@ -52,6 +52,8 @@ type GraphViewProps = {
   // Called when the user picks a node (by clicking it or following a link).
   onSelectNode?: (node: GraphNode) => void
   onShowInPdf?: (node: GraphNode) => void
+  // Opens Ask the paper with an explanation of the node.
+  onExplainNode?: (node: GraphNode) => void
   onAddNode: (request?: AddNodeRequest) => void
   onEditNode: (node: GraphNode) => void
   focusRequest: FocusNodeRequest | null
@@ -72,6 +74,7 @@ function GraphCanvas({
   paper,
   onSelectNode,
   onShowInPdf,
+  onExplainNode,
   onAddNode,
   onEditNode,
   focusRequest,
@@ -375,6 +378,7 @@ function GraphCanvas({
           onSelect={focusNode}
           onClose={() => setSelectedId(null)}
           onShowInPdf={onShowInPdf}
+          onExplain={onExplainNode}
           onEdit={onEditNode}
           onDelete={deleteNode}
           onSetSection={editor.setNodeSection}

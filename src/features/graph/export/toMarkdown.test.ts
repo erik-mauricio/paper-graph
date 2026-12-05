@@ -59,6 +59,18 @@ describe('toMarkdown', () => {
     expect(md).toContain('## Your notes (1)\n\n- Check the sample size. _(yours)_\n  - Backs up claim 1: Sleep helps memory.')
   })
 
+  it('lists the limitations the authors state', () => {
+    const context = {
+      summary: 's',
+      background: [],
+      study: { kind: 'other' as const, question: { text: 'q', source: { page: 1, quote: 'q' } }, design: [], participants: [], groups: [], measures: [] },
+      limitations: [{ text: 'Small sample.', source: { page: 9, quote: 'Our sample was small.' } }],
+    }
+    expect(toMarkdown(graph, { context, date })).toContain(
+      '## Limitations the authors state\n\n- Small sample.\n  > “Our sample was small.” (p. 9)\n',
+    )
+  })
+
   it('adds the summary when there is an overview', () => {
     const context = {
       summary: 'A short\nsummary.',

@@ -1,5 +1,5 @@
 // The graph as a Markdown outline, for the "Export as Markdown" menu item:
-// the summary, each claim (in outline order, 1, 1a, 2, ...) with the evidence
+// the summary and stated limitations, each claim (in outline order, 1, 1a, 2, ...) with the evidence
 // and sub-claims behind it, then unlinked evidence, methods, and the user's
 // notes, in the same order as the List view. Every quote keeps its page number.
 import type { GraphNode, PaperContext, PaperGraph } from '@shared/graph'
@@ -45,6 +45,14 @@ export function toMarkdown(graph: PaperGraph, options: MarkdownOptions = {}): st
   if (context?.summary) {
     blank()
     lines.push('## Summary', '', oneLine(context.summary))
+  }
+
+  if (context?.limitations?.length) {
+    blank()
+    lines.push('## Limitations the authors state', '')
+    for (const fact of context.limitations) {
+      lines.push(`- ${oneLine(fact.text)}`, `  > “${oneLine(fact.source.quote)}” (p. ${fact.source.page})`)
+    }
   }
 
   // ---- Claims, each followed by what backs it up or challenges it ----

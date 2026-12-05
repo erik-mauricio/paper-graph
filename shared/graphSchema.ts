@@ -63,8 +63,9 @@ const contextSchema = {
       required: ['kind', 'question', 'design', 'participants', 'groups', 'measures'],
       additionalProperties: false,
     },
+    limitations: facts,
   },
-  required: ['summary', 'topic', 'background', 'study'],
+  required: ['summary', 'topic', 'background', 'study', 'limitations'],
   additionalProperties: false,
 }
 

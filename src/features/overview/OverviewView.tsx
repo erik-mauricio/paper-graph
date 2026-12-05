@@ -1,6 +1,6 @@
 // The Overview view: what the paper is about, the problem behind it, and how
 // the study was done (question, design, participants, control and treatment
-// groups, measures), then the methods from the graph. The text form of the
+// groups, measures), the limitations the authors state, then the methods from the graph. The text form of the
 // study design; the graph shows the same methods in their own section.
 // Related work (from ResultsPage) goes at the end.
 import type { ReactNode } from 'react'
@@ -61,6 +61,22 @@ function OverviewView({ context, graph, onShowInPdf, footer }: OverviewViewProps
           )}
 
           <StudySection context={context} onShowInPdf={onShowInPdf} />
+
+          {/* Missing for papers processed before limitations were extracted. */}
+          {context.limitations && (
+            <FactSection
+              title="Limitations"
+              hint="What the authors say their study can't show. Taken from the paper, not judged by the AI."
+            >
+              {context.limitations.length > 0 ? (
+                context.limitations.map((fact, i) => <FactCard key={i} fact={fact} onShowInPdf={onShowInPdf} />)
+              ) : (
+                <p className="text-sm text-base-content/60">
+                  The paper doesn't state any limitations. That's worth keeping in mind as you read its claims.
+                </p>
+              )}
+            </FactSection>
+          )}
         </>
       ) : (
         <div role="note" className="alert alert-soft">

@@ -3,13 +3,15 @@
 import { Graph, layout } from '@dagrejs/dagre'
 import { MarkerType, type Edge, type Node } from '@xyflow/react'
 import type { GraphEdge, GraphNode, PaperGraph, Relation, Section } from '@shared/graph'
-import { getClaimLabels } from './graphQueries'
+import { getClaimLabels, getWeakSpots } from './graphQueries'
 
 export const NODE_WIDTH = 260
 export const NODE_HEIGHT = 112
 
-// claimLabel is the claim's number ("1a"), from getClaimLabels.
-export type ArgumentNodeData = { node: GraphNode; sectionName?: string; claimLabel?: string }
+// claimLabel is the claim's number ("1a"), from getClaimLabels. weakness is set
+// on claims nothing backs up (getWeakSpots), for a warning badge.
+export type ClaimWeakness = 'no-evidence' | 'only-challenged'
+export type ArgumentNodeData = { node: GraphNode; sectionName?: string; claimLabel?: string; weakness?: ClaimWeakness }
 export type ArgumentFlowNode = Node<ArgumentNodeData, 'argument'>
 
 export type SectionNodeData = { section: Section }
@@ -114,6 +116,11 @@ export function toFlowNodes(
 ): FlowNode[] {
   const sectionIds = new Set(sections.map((s) => s.id))
   const claimLabels = getClaimLabels(graph)
+  const spots = getWeakSpots(graph)
+  const weakness = new Map<string, ClaimWeakness>([
+    ...spots.noEvidence.map((n): [string, ClaimWeakness] => [n.id, 'no-evidence']),
+    ...spots.onlyChallenged.map((n): [string, ClaimWeakness] => [n.id, 'only-challenged']),
+  ])
 
   const sectionNodes: SectionFlowNode[] = sections.map((section) => ({
     id: section.id,
@@ -134,7 +141,7 @@ export function toFlowNodes(
       type: 'argument',
       position: { x: pos.x, y: pos.y },
       parentId,
-      data: { node, claimLabel: claimLabels.get(node.id) },
+      data: { node, claimLabel: claimLabels.get(node.id), weakness: weakness.get(node.id) },
     }
   })
 

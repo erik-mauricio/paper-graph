@@ -1,5 +1,6 @@
 // Removes the parts of a paper that never hold claims or evidence (the reference
-// list and anything after it) before it's sent to Gemini. Used by gemini.ts.
+// list and anything after it) before it's sent to Gemini. Used by gemini.ts and
+// ../ask/ask.ts.
 import type { PageText } from '../../shared/graph.ts'
 
 // A line that is only a references heading, optionally numbered ("7 References").

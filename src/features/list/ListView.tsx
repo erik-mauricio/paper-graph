@@ -1,14 +1,18 @@
-// The List view: claims with their evidence underneath, then unlinked
-// evidence, methods, and the user's notes. The alternative to the graph in ResultsPage.
+// The List view: the graph's weak spots, claims with their evidence underneath,
+// then unlinked evidence, methods, and the user's notes. The alternative to the graph in ResultsPage.
 import type { GraphNode, PaperGraph } from '@shared/graph'
-import { getClaimLabels, getLinksTo, getUnlinkedEvidence } from '@/features/graph/model/graphQueries'
+import { getClaimLabels, getLinksTo, getUnlinkedEvidence, getWeakSpots } from '@/features/graph/model/graphQueries'
 import ClaimItem from './ClaimItem'
 import NodeDetails from './NodeDetails'
+import WeakSpotsBox from './WeakSpotsBox'
 
 type ListViewProps = {
   graph: PaperGraph
   onShowInPdf?: (node: GraphNode) => void
 }
+
+// The element id of a claim's card, for scrolling to it.
+const claimElementId = (nodeId: string) => `claim-${nodeId}`
 
 function ListView({ graph, onShowInPdf }: ListViewProps) {
   // Claims in outline order (1, 1a, 1b, 2, ...); the labels map is already in that order.
@@ -20,8 +24,23 @@ function ListView({ graph, onShowInPdf }: ListViewProps) {
   const methods = graph.nodes.filter((n) => n.type === 'method')
   const notes = graph.nodes.filter((n) => n.type === 'note')
 
+  // Opens a claim's card and scrolls it into view.
+  function goToClaim(id: string) {
+    const item = document.getElementById(claimElementId(id))
+    if (!(item instanceof HTMLDetailsElement)) return
+    item.open = true
+    item.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-8">
+      <WeakSpotsBox
+        spots={getWeakSpots(graph)}
+        claimLabels={claimLabels}
+        onGoToClaim={goToClaim}
+        onShowInPdf={onShowInPdf}
+      />
+
       <section className="flex flex-col gap-3">
         <div>
           <h2 className="text-lg font-semibold">Claims ({claims.length})</h2>
@@ -32,6 +51,7 @@ function ListView({ graph, onShowInPdf }: ListViewProps) {
         {claims.map((claim) => (
           <ClaimItem
             key={claim.id}
+            id={claimElementId(claim.id)}
             claim={claim}
             links={getLinksTo(graph, claim.id)}
             claimLabels={claimLabels}
