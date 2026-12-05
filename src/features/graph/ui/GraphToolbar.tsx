@@ -1,11 +1,18 @@
-// Buttons over the graph: + Node, + Section, and the ⋯ menu (Tidy layout,
-// export, backup and restore, Reset).
+// Buttons over the graph: + Node, + Section, Undo and Redo, and the ⋯ menu
+// (Tidy layout, export, backup and restore, Reset).
 import { useRef, useState, type MouseEvent } from 'react'
 import type { ExportKind } from '@/features/graph/export/useGraphExport'
 import ConfirmModal from './ConfirmModal'
 
 type GraphToolbarProps = {
   edited: boolean
+  canUndo: boolean
+  canRedo: boolean
+  onUndo: () => void
+  onRedo: () => void
+  // How the undo shortcut is written on this computer ("⌘Z" or "Ctrl+Z").
+  undoShortcut: string
+  redoShortcut: string
   onAddNode: () => void
   onAddSection: () => void
   onRelayout: () => void
@@ -25,7 +32,21 @@ const EXPORTS: { kind: ExportKind; label: string; hint: string }[] = [
 const STACKED = 'flex flex-col items-start gap-0'
 
 // Buttons over the top-left of the graph for adding things and tidying up.
-function GraphToolbar({ edited, onAddNode, onAddSection, onRelayout, onExport, onRestoreFile, onReset }: GraphToolbarProps) {
+function GraphToolbar({
+  edited,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  undoShortcut,
+  redoShortcut,
+  onAddNode,
+  onAddSection,
+  onRelayout,
+  onExport,
+  onRestoreFile,
+  onReset,
+}: GraphToolbarProps) {
   const [confirmReset, setConfirmReset] = useState(false)
   const backupInput = useRef<HTMLInputElement>(null)
 
@@ -45,6 +66,18 @@ function GraphToolbar({ edited, onAddNode, onAddSection, onRelayout, onExport, o
         <div className="tooltip tooltip-bottom" data-tip="Draw a box to group nodes">
           <button type="button" className="btn btn-sm join-item" onClick={onAddSection}>
             + Section
+          </button>
+        </div>
+      </div>
+      <div className="join shadow-sm">
+        <div className="tooltip tooltip-bottom" data-tip={`Undo (${undoShortcut})`}>
+          <button type="button" className="btn btn-sm btn-square join-item" aria-label="Undo" disabled={!canUndo} onClick={onUndo}>
+            <UndoIcon />
+          </button>
+        </div>
+        <div className="tooltip tooltip-bottom" data-tip={`Redo (${redoShortcut})`}>
+          <button type="button" className="btn btn-sm btn-square join-item" aria-label="Redo" disabled={!canRedo} onClick={onRedo}>
+            <UndoIcon flip />
           </button>
         </div>
       </div>
@@ -127,13 +160,32 @@ function GraphToolbar({ edited, onAddNode, onAddSection, onRelayout, onExport, o
       {confirmReset && (
         <ConfirmModal
           title="Reset to the AI's graph?"
-          body="This removes every node, link, section, and edit you made to this paper's graph. It can't be undone."
+          body="This removes every node, link, section, and edit you made to this paper's graph. You can undo it right away with Undo."
           confirmLabel="Reset graph"
           onConfirm={onReset}
           onClose={() => setConfirmReset(false)}
         />
       )}
     </div>
+  )
+}
+
+// A curved arrow pointing back (undo), or forward when flipped (redo).
+function UndoIcon({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg
+      className={`h-4 w-4 ${flip ? '-scale-x-100' : ''}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </svg>
   )
 }
 

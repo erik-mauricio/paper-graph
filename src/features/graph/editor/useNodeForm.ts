@@ -55,28 +55,34 @@ export function useNodeForm(editor: GraphEditor) {
   function save(value: NodeFormValue) {
     if (!form) return
     if (form.mode === 'add') {
-      const node = editor.addNode(
-        { type: value.type, text: value.text, source: form.source },
-        value.sectionId,
-        // A spot picked on the canvas only applies if the section wasn't changed in the form.
-        value.sectionId === form.initial.sectionId ? form.position : undefined,
-      )
-      if (form.link) {
-        const relation = value.relation ?? form.link.relation
-        // Links are stored supporter → supported.
-        if (form.link.direction === 'in') editor.addEdge(node.id, form.link.otherId, relation)
-        else editor.addEdge(form.link.otherId, node.id, relation)
-      }
-      setFocus({ id: node.id, nonce: nextNonce() })
+      const { source, position, link } = form
+      // Adding a node and its link is one step to undo.
+      editor.group(() => {
+        const node = editor.addNode(
+          { type: value.type, text: value.text, source },
+          value.sectionId,
+          // A spot picked on the canvas only applies if the section wasn't changed in the form.
+          value.sectionId === form.initial.sectionId ? position : undefined,
+        )
+        if (link) {
+          const relation = value.relation ?? link.relation
+          // Links are stored supporter → supported.
+          if (link.direction === 'in') editor.addEdge(node.id, link.otherId, relation)
+          else editor.addEdge(link.otherId, node.id, relation)
+        }
+        setFocus({ id: node.id, nonce: nextNonce() })
+      })
       return
     }
 
     const { node, initial } = form
-    // Only save real changes, so opening Edit and saving doesn't mark a node "edited".
-    if (value.type !== initial.type || value.text !== initial.text) {
-      editor.updateNode(node.id, { type: value.type, text: value.text })
-    }
-    if (value.sectionId !== initial.sectionId) editor.setNodeSection(node.id, value.sectionId)
+    editor.group(() => {
+      // Only save real changes, so opening Edit and saving doesn't mark a node "edited".
+      if (value.type !== initial.type || value.text !== initial.text) {
+        editor.updateNode(node.id, { type: value.type, text: value.text })
+      }
+      if (value.sectionId !== initial.sectionId) editor.setNodeSection(node.id, value.sectionId)
+    })
   }
 
   // Props for <NodeFormModal>, or null when the dialog is closed.

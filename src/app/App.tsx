@@ -42,6 +42,8 @@ function App() {
   // Bumped by every upload and reset, so an older upload that finishes late
   // doesn't replace what's on screen.
   const run = useRef(0)
+  // Stops the graph request when the user cancels.
+  const request = useRef<AbortController | null>(null)
 
   function show(next: SavedPaper) {
     setFile(next.file)
@@ -88,6 +90,9 @@ function App() {
   async function handleUpload(newFile: File) {
     const thisRun = ++run.current
     const current = () => run.current === thisRun
+    request.current?.abort()
+    const controller = new AbortController()
+    request.current = controller
     setFile(newFile)
     setPaper(null)
     setError(null)
@@ -99,7 +104,7 @@ function App() {
       const pages = await extractText(newFile)
       if (!current()) return
       setStage('extracting')
-      const result = await requestGraph(pages)
+      const result = await requestGraph(pages, controller.signal)
       if (!current()) return
       setStage('checking')
       const ready: SavedPaper = { id, file: newFile, pages, graph: verifyQuotes(result, pages) }
@@ -113,6 +118,8 @@ function App() {
 
   function reset() {
     run.current++
+    request.current?.abort()
+    request.current = null
     setFile(null)
     setPaper(null)
     setError(null)
@@ -150,7 +157,7 @@ function App() {
     )
   }
 
-  return <LoadingPage fileName={file.name} stage={stage} />
+  return <LoadingPage fileName={file.name} stage={stage} onCancel={reset} />
 }
 
 export default App

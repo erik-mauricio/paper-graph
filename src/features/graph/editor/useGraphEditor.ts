@@ -1,17 +1,20 @@
 // The user's edits to one paper's graph (nodes, links, sections, and where
 // everything sits), saved in this browser. Starts from the AI graph.
-// The editing rules live in editorState.ts; this hook adds React state,
-// localStorage, ids, and undo for deletes. Created in pages/ResultsPage.tsx.
-import { useEffect, useState } from 'react'
+// The editing rules live in editorState.ts and undo/redo in history.ts; this
+// hook adds React state, localStorage, ids, and the toast shown after a
+// delete. Created in pages/ResultsPage.tsx.
+import { useEffect, useRef, useState } from 'react'
 import type { GraphEdge, GraphNode, PaperGraph, Relation, Section } from '@shared/graph'
 import type { NodePosition } from '@/features/graph/model/layout'
 import * as edit from './editorState'
 import type { DeleteRequest, EditorState, NodeInput } from './editorState'
+import * as history from './history'
 
 export type { NodeInput } from './editorState'
 
-// The last delete, kept so it can be undone. Any other change clears it.
-type Undo = { message: string; before: EditorState; at: number }
+// The "Deleted … · Undo" toast. Any other change hides it, since its Undo
+// would then undo that change instead.
+type DeleteToast = { message: string; at: number }
 
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`
 
@@ -25,8 +28,11 @@ function load(key: string, aiGraph: PaperGraph): EditorState {
 }
 
 export function useGraphEditor(key: string, aiGraph: PaperGraph) {
-  const [state, setState] = useState<EditorState>(() => load(key, aiGraph))
-  const [undo, setUndo] = useState<Undo | null>(null)
+  const [steps, setSteps] = useState(() => history.startHistory(load(key, aiGraph)))
+  const state = steps.present
+  const [deleteToast, setDeleteToast] = useState<DeleteToast | null>(null)
+  // Inside group(): the first change makes an undo step, the rest join it.
+  const grouping = useRef<'off' | 'waiting' | 'started'>('off')
 
   useEffect(() => {
     try {
@@ -37,11 +43,26 @@ export function useGraphEditor(key: string, aiGraph: PaperGraph) {
     }
   }, [key, state])
 
-  // Applies a change and marks the graph as edited. Clears any pending undo,
-  // since undoing an older delete would also throw away this change.
+  // Applies a change as one undo step and marks the graph as edited.
   function change(update: (s: EditorState) => EditorState) {
-    setState((s) => ({ ...update(s), edited: true }))
-    setUndo(null)
+    const joinStep = grouping.current === 'started'
+    if (grouping.current === 'waiting') grouping.current = 'started'
+    setSteps((h) => {
+      const next = { ...update(h.present), edited: true }
+      return joinStep ? history.amend(h, next) : history.record(h, next)
+    })
+    setDeleteToast(null)
+  }
+
+  // Runs several changes as a single undo step (e.g. add a node and link it).
+  function group(run: () => void) {
+    if (grouping.current !== 'off') return run()
+    grouping.current = 'waiting'
+    try {
+      run()
+    } finally {
+      grouping.current = 'off'
+    }
   }
 
   // Adds a node; see editorState.addNode for where it's placed.
@@ -66,25 +87,24 @@ export function useGraphEditor(key: string, aiGraph: PaperGraph) {
   function deleteItems(request: DeleteRequest) {
     const message = edit.deleteMessage(request)
     if (!message) return
-    setUndo({ message, before: state, at: Date.now() })
-    setState((s) => ({ ...edit.deleteItems(s, request), edited: true }))
+    change((s) => edit.deleteItems(s, request))
+    setDeleteToast({ message, at: Date.now() })
   }
 
-  function undoDelete() {
-    if (!undo) return
-    setState(undo.before)
-    setUndo(null)
+  function undo() {
+    setSteps(history.undo)
+    setDeleteToast(null)
   }
 
-  // Replaces the whole graph with a restored backup (export/backup.ts).
-  function restore(next: EditorState) {
-    change(() => next)
+  function redo() {
+    setSteps(history.redo)
+    setDeleteToast(null)
   }
 
-  // Throws away every edit and goes back to what the AI made.
+  // Goes back to what the AI made, unedited. Undoable, like any other change.
   function resetToAi() {
-    setState(edit.fromAi(aiGraph))
-    setUndo(null)
+    setSteps((h) => history.record(h, edit.fromAi(aiGraph)))
+    setDeleteToast(null)
   }
 
   return {
@@ -92,7 +112,10 @@ export function useGraphEditor(key: string, aiGraph: PaperGraph) {
     positions: state.positions,
     sections: state.sections,
     edited: state.edited,
-    undo,
+    canUndo: steps.past.length > 0,
+    canRedo: steps.future.length > 0,
+    deleteToast,
+    group,
     addNode,
     updateNode: (id: string, patch: Partial<Pick<GraphNode, 'type' | 'text'>>) =>
       change((s) => edit.updateNode(s, id, patch)),
@@ -106,10 +129,12 @@ export function useGraphEditor(key: string, aiGraph: PaperGraph) {
     resizeSection: (id: string, box: { x: number; y: number; width: number; height: number }) =>
       change((s) => edit.resizeSection(s, id, box)),
     deleteItems,
-    undoDelete,
-    dismissUndo: () => setUndo(null),
+    undo,
+    redo,
+    dismissDeleteToast: () => setDeleteToast(null),
     relayout: () => change(edit.relayout),
-    restore,
+    // Replaces the whole graph with a restored backup (export/backup.ts). Undoable.
+    restore: (next: EditorState) => change(() => next),
     resetToAi,
   }
 }

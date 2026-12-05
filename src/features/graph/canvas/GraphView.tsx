@@ -1,5 +1,6 @@
 // The interactive graph: React Flow canvas, selection, dragging nodes in and
-// out of sections, keyboard delete, the floating menus, and locked cards.
+// out of sections, search and filter, keyboard shortcuts (delete, undo/redo,
+// find), the floating menus, and locked cards.
 // Linking gestures live in useLinkGestures.ts, locking in useLockedNodes.ts.
 // Rendered by pages/ResultsPage.tsx.
 import {
@@ -14,9 +15,10 @@ import {
   type OnBeforeDelete,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { getClaimLabels, getNeighborIds } from '@/features/graph/model/graphQueries'
 import { NODE_HEIGHT, NODE_WIDTH, toFlowEdge, toFlowNodes, type ArgumentFlowEdge, type FlowNode } from '@/features/graph/model/layout'
+import { chipCounts } from '@/features/graph/model/filter'
 import { canLink } from '@/features/graph/model/linking'
 import type { GraphEditor } from '@/features/graph/editor/useGraphEditor'
 import type { GraphNode } from '@shared/graph'
@@ -24,6 +26,7 @@ import ArgumentEdge from './ArgumentEdge'
 import ArgumentNode from './ArgumentNode'
 import { useGraphExport, type ExportPaper } from '@/features/graph/export/useGraphExport'
 import ConfirmModal from '@/features/graph/ui/ConfirmModal'
+import GraphFilterBar from '@/features/graph/ui/GraphFilterBar'
 import GraphTip from '@/features/graph/ui/GraphTip'
 import GraphToolbar from '@/features/graph/ui/GraphToolbar'
 import LinkMenu from '@/features/graph/ui/LinkMenu'
@@ -40,9 +43,23 @@ import Legend from './Legend'
 import SectionNode from './SectionNode'
 import { FIT_OPTIONS, useCamera } from './useCamera'
 import { useLinkGestures } from './useLinkGestures'
+import { useGraphFilter } from './useGraphFilter'
 import { useLockedNodes } from './useLockedNodes'
 
 const nodeTypes = { argument: ArgumentNode, section: SectionNode }
+
+// Shortcut labels: ⌘ on a Mac, Ctrl elsewhere.
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+const MOD = IS_MAC ? '⌘' : 'Ctrl+'
+const SHORTCUTS = { undo: `${MOD}Z`, redo: IS_MAC ? '⇧⌘Z' : 'Ctrl+Y', find: `${MOD}F` }
+
+// True while the user is typing somewhere, or a dialog is open: shortcuts
+// like Undo then belong to that field, not the graph.
+function typingElsewhere(target: EventTarget | null): boolean {
+  if (document.querySelector('dialog[open]')) return true
+  const el = target as HTMLElement | null
+  return Boolean(el?.closest?.('input, textarea, select, [contenteditable="true"]'))
+}
 const edgeTypes = { argument: ArgumentEdge }
 
 type GraphViewProps = {
@@ -118,19 +135,29 @@ function GraphCanvas({
     [graph, selectedId],
   )
 
-  // Dim everything not directly linked to the selected node. Sections never dim.
+  // The search box and "show only" chips.
+  const filter = useGraphFilter(graph)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const counts = useMemo(() => chipCounts(graph), [graph])
+  const filteredOut = (id: string) => Boolean(filter.matchIds && !filter.matchIds.has(id))
+
+  // Dim everything not directly linked to the selected node, and everything the
+  // search or chips leave out. Sections never dim.
   const shownNodes = nodes.map((n) =>
     n.type === 'section'
       ? n
       : {
           ...n,
           selected: n.id === selectedId,
-          style: { opacity: neighbors && !neighbors.has(n.id) ? 0.25 : 1 },
+          style: { opacity: (neighbors && !neighbors.has(n.id)) || filteredOut(n.id) ? 0.25 : 1 },
         },
   )
   const shownEdges: ArgumentFlowEdge[] = graph.edges.map((edge) => {
     const e = toFlowEdge(edge)
-    const active = !selectedId || e.source === selectedId || e.target === selectedId
+    const active =
+      (!selectedId || e.source === selectedId || e.target === selectedId) &&
+      !filteredOut(e.source) &&
+      !filteredOut(e.target)
     const picked = e.id === selectedEdgeId
     return {
       ...e,
@@ -175,6 +202,42 @@ function GraphCanvas({
 
   const linking = useLinkGestures({ graph, positions, sections, onAddNode, toLocal, clearSelection })
 
+  // ---- Keyboard: undo, redo, find ----
+
+  // The latest handlers, so the listener below is added once.
+  const keys = useRef({ undo: editor.undo, redo: editor.redo })
+  useEffect(() => {
+    keys.current = { undo: editor.undo, redo: editor.redo }
+  })
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (!(IS_MAC ? e.metaKey : e.ctrlKey) || e.altKey) return
+      const key = e.key.toLowerCase()
+
+      if (key === 'f') {
+        // Only when the graph has focus (or nothing does), so find still works in the PDF.
+        const active = document.activeElement
+        if (active && active !== document.body && !wrapperRef.current?.contains(active)) return
+        e.preventDefault()
+        searchRef.current?.focus()
+        searchRef.current?.select()
+        return
+      }
+
+      if (typingElsewhere(e.target)) return
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        keys.current.undo()
+      } else if ((key === 'z' && e.shiftKey) || (key === 'y' && !IS_MAC)) {
+        e.preventDefault()
+        keys.current.redo()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   // A picture of the graph shouldn't have the selection's dimming in it.
   async function prepareCapture() {
     if (!selectedId && !selectedEdgeId) return
@@ -187,14 +250,17 @@ function GraphCanvas({
   // ---- Dragging nodes in and out of sections ----
 
   function onNodeDragStop(_: unknown, __: unknown, dragged: FlowNode[]) {
-    for (const n of dragged) {
-      if (n.type === 'section') {
-        editor.updateSection(n.id, { x: n.position.x, y: n.position.y })
-        continue
+    // Dragging several nodes at once is one step to undo.
+    editor.group(() => {
+      for (const n of dragged) {
+        if (n.type === 'section') {
+          editor.updateSection(n.id, { x: n.position.x, y: n.position.y })
+          continue
+        }
+        const abs = getInternalNode(n.id)?.internals.positionAbsolute ?? n.position
+        editor.moveNode(n.id, dropPosition(sections, abs))
       }
-      const abs = getInternalNode(n.id)?.internals.positionAbsolute ?? n.position
-      editor.moveNode(n.id, dropPosition(sections, abs))
-    }
+    })
   }
 
   // ---- Clicks ----
@@ -321,6 +387,12 @@ function GraphCanvas({
           <Panel position="top-left" className="flex flex-col items-start gap-2" data-lock-avoid>
             <GraphToolbar
               edited={editor.edited}
+              canUndo={editor.canUndo}
+              canRedo={editor.canRedo}
+              onUndo={editor.undo}
+              onRedo={editor.redo}
+              undoShortcut={SHORTCUTS.undo}
+              redoShortcut={SHORTCUTS.redo}
               onAddNode={() => onAddNode()}
               onAddSection={addSection}
               onRelayout={editor.relayout}
@@ -331,6 +403,13 @@ function GraphCanvas({
                 editor.resetToAi()
                 camera.fitAll()
               }}
+            />
+            <GraphFilterBar
+              filter={filter}
+              inputRef={searchRef}
+              counts={counts}
+              onJump={focusNode}
+              shortcut={SHORTCUTS.find}
             />
             <Legend />
           </Panel>

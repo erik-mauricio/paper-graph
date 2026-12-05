@@ -1,6 +1,6 @@
 # PaperGraph
 
-PaperGraph turns a research paper into an interactive **argument graph**. Upload a PDF and an AI model (Gemini) pulls out the paper's main claims and the evidence for and against them. It also pulls out how the study was done (its design, its control and treatment groups, and what it measured) and shows that both as an Overview page and as a "Methods & study design" section in the graph. Every node links back to the exact passage in the PDF, so you can check the AI's reading instead of trusting a summary. You can edit the graph, add your own notes and links, group nodes into sections, and highlight the PDF side by side.
+PaperGraph turns a research paper into an interactive **argument graph**. Upload a PDF and an AI model (Gemini) pulls out the paper's main claims and the evidence for and against them. It also pulls out how the study was done (its design, its control and treatment groups, and what it measured) and shows that both as an Overview page and as a "Methods & study design" section in the graph. Every node links back to the exact passage in the PDF, so you can check the AI's reading instead of trusting a summary. You can edit the graph (with undo and redo), search and filter it, add your own notes and links, group nodes into sections, and highlight the PDF side by side.
 
 It's a course project aimed at students and early-career programmers reading technical papers.
 
@@ -52,7 +52,8 @@ src/pages/              Landing, Loading, Error, Results (the main screen)
 src/features/upload/    picking a PDF, reading its text, calling the API, checking quotes
 src/features/graph/
   model/                pure graph logic: queries, layout, link rules and wording
-  editor/               the user's edits: editorState.ts (pure rules) + useGraphEditor (React + storage)
+  editor/               the user's edits: editorState.ts (pure rules), history.ts (undo/redo),
+                        useGraphEditor (React + storage)
   canvas/               the React Flow canvas, node/link/section components, linking gestures
   ui/                   panels, menus, dialogs, and toasts around the canvas
   export/               Markdown, PNG, and JSON backup exports, and restoring a backup
@@ -81,6 +82,8 @@ Imports use aliases: `@/…` is `src/…` and `@shared/…` is `shared/…`. Ser
 - **Saved graph format.** Edits are saved per paper in localStorage with a `version`. Version 1 saves (from before the claim-first layout) are mirrored left-to-right when loaded. If you change the stored shape, bump the version and handle old saves in `readStored` (used by both `parseSaved` and backup files).
 - **Where a paper's data lives.** Everything is keyed by the paper id, a hash of the PDF's bytes (`library/paperId.ts`), so renaming a file keeps its edits. The PDF, page text, and AI graph are in IndexedDB (`library/library.ts`, newest 20 kept); graph edits (`graph:<id>`) and highlights (`annotations:<id>`) are in localStorage. The URL hash `#paper=<id>` reopens a saved paper on refresh.
 - **Cache and prompt.** The server cache key includes `PROMPT_VERSION` (`server/extraction/prompt.ts`). Bump it whenever the prompt changes, or old cached graphs keep being served. Answers to questions work the same way with `ASK_PROMPT_VERSION` (`server/ask/prompt.ts`).
+- **Undo** covers every change to the graph, including Reset and restoring a backup (`editor/history.ts`, up to 50 steps, not saved across reloads). An action that makes several changes, like adding a node with its link or dragging several nodes, goes inside `editor.group()` so it undoes in one step.
+- **Search and filter** (`model/filter.ts`) only dim what doesn't match; nothing is hidden, so the layout doesn't jump.
 - **Weak spots** (`getWeakSpots` in `model/graphQueries.ts`) are worked out from the graph, not from the AI: claims nothing backs up, claims that are only challenged, and quotes not found in the PDF. They update as the user edits.
 - **Limitations** in the Overview are only what the paper itself states. `context.limitations` is missing for graphs made before it was extracted (show nothing) and empty when the paper states none (say so).
 - **Highlight colors** (`features/pdf/highlightColors.ts`) are fixed, not theme colors, because they sit on the white PDF page in both themes. Sections blend them with the theme in `oklab` so the hue doesn't shift.

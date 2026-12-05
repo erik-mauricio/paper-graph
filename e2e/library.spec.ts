@@ -111,3 +111,26 @@ test('a link to a paper this browser does not have shows the landing page', asyn
   await expect(page.getByRole('button', { name: 'Analyze paper' })).toBeVisible()
   await expect(page).not.toHaveURL(/#paper=/)
 })
+
+test('Cancel on the loading page stops and goes back to the upload page', async ({ page }) => {
+  // Hold the graph request until the test lets it go.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/extract*', async (route) => {
+    await held
+    await route.fulfill({ json: graph }).catch(() => {})
+  })
+
+  await page.locator('input[type="file"]').setInputFiles(PDF)
+  await page.getByRole('button', { name: 'Analyze paper' }).click()
+  await expect(page.getByRole('heading', { name: 'Analyzing your paper' })).toBeVisible()
+  await expect(page.getByText(/\(\d+ s\)/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: 'Analyze paper' })).toBeVisible()
+
+  // The answer arriving late doesn't open the paper.
+  release()
+  await page.waitForTimeout(500)
+  await expect(page.getByRole('heading', { name: TITLE })).toHaveCount(0)
+})
