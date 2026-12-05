@@ -1,5 +1,5 @@
 // Read-only lookups on a graph: claims, the links into or out of a node,
-// neighbors, unlinked evidence, claim numbering.
+// neighbors, unlinked evidence, claim numbering, weak spots.
 import type { GraphEdge, GraphNode, PaperGraph } from '@shared/graph'
 
 // An edge paired with the node it comes from.
@@ -151,4 +151,40 @@ export function getNeighborIds(graph: PaperGraph, nodeId: string): Set<string> {
     if (edge.to === nodeId) ids.add(edge.from)
   }
   return ids
+}
+
+// Places a careful reader should look at twice. Each list is in outline order
+// for claims, node order otherwise.
+export type WeakSpots = {
+  // Claims nothing backs up or challenges.
+  noEvidence: GraphNode[]
+  // Claims whose only links challenge them.
+  onlyChallenged: GraphNode[]
+  // Nodes whose quote wasn't found word-for-word in the paper.
+  unverified: GraphNode[]
+}
+
+export function getWeakSpots(graph: PaperGraph): WeakSpots {
+  const claims = [...getClaimLabels(graph).keys()]
+    .map((id) => graph.nodes.find((n) => n.id === id))
+    .filter((n): n is GraphNode => Boolean(n))
+
+  const noEvidence: GraphNode[] = []
+  const onlyChallenged: GraphNode[] = []
+  for (const claim of claims) {
+    const links = getLinksTo(graph, claim.id)
+    if (links.length === 0) noEvidence.push(claim)
+    else if (links.every((l) => l.edge.relation === 'contradicts')) onlyChallenged.push(claim)
+  }
+
+  return {
+    noEvidence,
+    onlyChallenged,
+    unverified: graph.nodes.filter((n) => n.source?.verified === false),
+  }
+}
+
+// How many weak spots there are in all.
+export function countWeakSpots(spots: WeakSpots): number {
+  return spots.noEvidence.length + spots.onlyChallenged.length + spots.unverified.length
 }

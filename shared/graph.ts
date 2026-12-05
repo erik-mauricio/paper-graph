@@ -92,6 +92,9 @@ export type PaperContext = {
   // The problem and why it matters, from the paper's own introduction.
   background: Fact[]
   study: StudyDesign
+  // Limitations the authors themselves state (empty when they state none).
+  // Missing in graphs made before limitations were extracted.
+  limitations?: Fact[]
 }
 
 // The text of one PDF page.

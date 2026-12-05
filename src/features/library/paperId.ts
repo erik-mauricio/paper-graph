@@ -14,6 +14,9 @@ export const graphKey = (id: string) => `graph:${id}`
 // Where the user's PDF highlights, notes, and groups are saved.
 export const annotationsKey = (id: string) => `annotations:${id}`
 
+// Where the user's questions about the paper and their answers are saved.
+export const askKey = (id: string) => `ask:${id}`
+
 // Saves used to be keyed by the file's name, size, and date instead of its
 // contents. Moves a save kept under the old key to the new one, so nothing made
 // before the switch is lost. A save already under the new key wins.

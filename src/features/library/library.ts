@@ -6,7 +6,7 @@
 // Two stores: `meta` holds the small rows the Recent papers list shows, so
 // listing never reads the PDFs; `papers` holds the PDFs and graphs.
 import type { PageText, PaperGraph } from '@shared/graph'
-import { annotationsKey, graphKey } from './paperId'
+import { annotationsKey, askKey, graphKey } from './paperId'
 
 const DB_NAME = 'papergraph'
 const DB_VERSION = 1
@@ -129,7 +129,7 @@ export async function loadPaper(id: string): Promise<SavedPaper | null> {
   return { id, file, pages: stored.pages, graph: stored.graph }
 }
 
-// Removes a paper, its graph edits, and its highlights from this browser.
+// Removes a paper, its graph edits, highlights, and questions from this browser.
 export async function deletePaper(id: string): Promise<void> {
   const db = await openDb()
   const tx = db.transaction([META, PAPERS], 'readwrite')
@@ -140,6 +140,7 @@ export async function deletePaper(id: string): Promise<void> {
   try {
     localStorage.removeItem(graphKey(id))
     localStorage.removeItem(annotationsKey(id))
+    localStorage.removeItem(askKey(id))
   } catch {
     // Storage blocked: nothing was saved there anyway.
   }

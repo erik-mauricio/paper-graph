@@ -15,6 +15,7 @@ import LandingPage from '@/pages/LandingPage'
 import LoadingPage, { OpeningPage, type LoadingStage } from '@/pages/LoadingPage'
 import ResultsPage from '@/pages/ResultsPage'
 import { sampleGraph } from '@/data/sampleGraph'
+import { samplePages } from '@/data/samplePages'
 
 // Dev shortcut: open /?sample to view the sample graph without uploading a paper.
 const useSample =
@@ -77,7 +78,7 @@ function App() {
         graph={sampleGraph}
         file={null}
         paperId="sample"
-        pages={[]}
+        pages={samplePages}
         fileName="sample.pdf"
         onReset={() => (window.location.search = '')}
       />

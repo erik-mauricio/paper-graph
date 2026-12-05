@@ -57,6 +57,7 @@ function verifyContext(context: PaperContext, pages: PageText[]): PaperContext {
       groups: study.groups.map((g) => ({ ...g, source: verifySource(g.source, pages) })),
       measures: verifyFacts(study.measures, pages),
     },
+    ...(context.limitations && { limitations: verifyFacts(context.limitations, pages) }),
   }
 }
 

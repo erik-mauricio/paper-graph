@@ -1,11 +1,13 @@
 // Saves finished graphs in server/.cache/, one JSON file per paper, keyed by a
 // hash of the page text and PROMPT_VERSION. Related-work lookups are saved there
-// too, for a week. Used by index.ts.
+// too, for a week, and answers to questions about a paper. Used by index.ts.
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { PageText, PaperGraph } from '../shared/graph.ts'
+import type { AskAnswer, AskRequest } from '../shared/ask.ts'
 import type { RelatedRequest, RelatedWork } from '../shared/related.ts'
+import { ASK_PROMPT_VERSION } from './ask/prompt.ts'
 import { PROMPT_VERSION } from './extraction/prompt.ts'
 
 // Finished graphs are saved here, one JSON file per paper, so the same paper
@@ -77,6 +79,35 @@ export async function writeRelatedCache(key: string, related: RelatedWork): Prom
     await mkdir(CACHE_DIR, { recursive: true })
     const entry: RelatedCacheEntry = { related, createdAt: new Date().toISOString() }
     await writeFile(join(CACHE_DIR, `${key}.json`), JSON.stringify(entry, null, 2))
+  } catch (error) {
+    console.warn('Could not write cache:', error)
+  }
+}
+
+// ---- Answers to questions about a paper ----
+
+// Same paper, question, focus, and earlier turns (and prompt version) = same answer.
+export function askCacheKey(request: AskRequest): string {
+  return (
+    'ask-' +
+    createHash('sha256')
+      .update(`v${ASK_PROMPT_VERSION}\n${JSON.stringify([request.pages, request.question, request.focus ?? null, request.history ?? []])}`)
+      .digest('hex')
+  )
+}
+
+export async function readAskCache(key: string): Promise<AskAnswer | null> {
+  try {
+    return JSON.parse(await readFile(join(CACHE_DIR, `${key}.json`), 'utf8')).answer
+  } catch {
+    return null
+  }
+}
+
+export async function writeAskCache(key: string, answer: AskAnswer): Promise<void> {
+  try {
+    await mkdir(CACHE_DIR, { recursive: true })
+    await writeFile(join(CACHE_DIR, `${key}.json`), JSON.stringify({ answer, createdAt: new Date().toISOString() }, null, 2))
   } catch (error) {
     console.warn('Could not write cache:', error)
   }

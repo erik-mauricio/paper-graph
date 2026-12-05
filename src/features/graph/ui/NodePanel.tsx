@@ -16,6 +16,8 @@ type NodePanelProps = {
   onSelect: (id: string) => void
   onClose: () => void
   onShowInPdf?: (node: GraphNode) => void
+  // Asks the AI to explain this node. Missing when there's no paper text to ask about.
+  onExplain?: (node: GraphNode) => void
   onEdit: (node: GraphNode) => void
   onDelete: (id: string) => void
   onSetSection: (id: string, sectionId: string | null) => void
@@ -32,6 +34,7 @@ function NodePanel({
   onSelect,
   onClose,
   onShowInPdf,
+  onExplain,
   onEdit,
   onDelete,
   onSetSection,
@@ -79,6 +82,12 @@ function NodePanel({
         <h2 className="card-title font-reading text-base leading-snug font-semibold">{node.text}</h2>
         {node.source && <Quote text={node.source.quote} />}
         <SourceMeta node={node} />
+
+        {onExplain && (
+          <button type="button" className="btn btn-sm btn-primary btn-soft" onClick={() => onExplain(node)}>
+            Explain this
+          </button>
+        )}
 
         <div className="flex flex-wrap gap-2">
           {onShowInPdf && node.source && (

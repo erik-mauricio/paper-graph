@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GraphEdge, GraphNode, PaperGraph, Relation } from '@shared/graph'
 import { sampleGraph } from '@/data/sampleGraph'
-import { getClaimLabels } from './graphQueries'
+import { countWeakSpots, getClaimLabels, getWeakSpots } from './graphQueries'
 
 const claim = (id: string): GraphNode => ({ id, type: 'claim', text: id })
 
@@ -76,5 +76,44 @@ describe('getClaimLabels', () => {
 
   it('numbers the sample graph', () => {
     expect(labelsOf(sampleGraph)).toEqual({ c1: '1', c2: '1a', c3: '2', c4: '3' })
+  })
+})
+
+describe('getWeakSpots', () => {
+  const ids = (nodes: GraphNode[]) => nodes.map((n) => n.id)
+
+  it('finds claims with nothing behind them, in outline order', () => {
+    // b backs up a, so the outline is a, b (1a), c.
+    const g = graph(['c', 'a', 'b'], ['b>a'])
+    expect(ids(getWeakSpots(g).noEvidence)).toEqual(['c', 'b'])
+  })
+
+  it('finds claims whose only links challenge them', () => {
+    const e = (id: string): GraphNode => ({ id, type: 'evidence', text: id })
+    const g: PaperGraph = {
+      title: 't',
+      nodes: [claim('mixed'), claim('against'), e('e1'), e('e2'), e('e3')],
+      edges: [
+        { id: 'l1', from: 'e1', to: 'mixed', relation: 'supports' },
+        { id: 'l2', from: 'e2', to: 'mixed', relation: 'contradicts' },
+        { id: 'l3', from: 'e3', to: 'against', relation: 'contradicts' },
+      ],
+    }
+    const spots = getWeakSpots(g)
+    expect(ids(spots.onlyChallenged)).toEqual(['against'])
+    expect(ids(spots.noEvidence)).toEqual([])
+  })
+
+  it('finds nodes whose quotes were not found in the paper', () => {
+    const g = graph(['a'], [], 'supports', [
+      { id: 'e1', type: 'evidence', text: 'x', source: { page: 1, quote: 'q', verified: false } },
+      { id: 'e2', type: 'evidence', text: 'y', source: { page: 1, quote: 'q', verified: true } },
+      { id: 'e3', type: 'evidence', text: 'z', source: { page: 1, quote: 'q' } },
+    ])
+    expect(ids(getWeakSpots(g).unverified)).toEqual(['e1'])
+  })
+
+  it('finds none in the sample paper', () => {
+    expect(countWeakSpots(getWeakSpots(sampleGraph))).toBe(0)
   })
 })

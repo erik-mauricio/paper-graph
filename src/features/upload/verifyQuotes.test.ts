@@ -87,4 +87,34 @@ describe('verifyQuotes', () => {
     expect(context?.study.question.source).toMatchObject({ page: 2, verified: true })
     expect(context?.study.groups[0].source.verified).toBe(false)
   })
+
+  it("checks the quotes in the authors' stated limitations", () => {
+    const study = {
+      kind: 'other' as const,
+      question: { text: 't', source: { page: 1, quote: 'converts' } },
+      design: [],
+      participants: [],
+      groups: [],
+      measures: [],
+    }
+    const graph: PaperGraph = {
+      title: 't',
+      nodes: [],
+      edges: [],
+      context: {
+        summary: 's',
+        background: [],
+        study,
+        limitations: [
+          { text: 't', source: { page: 1, quote: 'an Fscore of 97.24%' } },
+          { text: 't', source: { page: 1, quote: 'not in the paper' } },
+        ],
+      },
+    }
+    const limitations = verifyQuotes(graph, pages).context?.limitations
+    expect(limitations?.map((f) => f.source)).toMatchObject([
+      { page: 2, verified: true },
+      { page: 1, verified: false },
+    ])
+  })
 })

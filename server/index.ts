@@ -1,12 +1,18 @@
 // The API server (Express, port 3001). POST /api/extract turns a paper's page text
 // into a claims-and-evidence graph; POST /api/related finds related work on
-// Semantic Scholar. Both are served from the cache when possible.
+// Semantic Scholar; POST /api/ask answers a question about the paper. All are
+// served from the cache when possible.
 import express from 'express'
+import { askPaper } from './ask/ask.ts'
+import { parseAskRequest } from './ask/prompt.ts'
 import {
+  askCacheKey,
   cacheKey,
+  readAskCache,
   readCache,
   readRelatedCache,
   relatedCacheKey,
+  writeAskCache,
   writeCache,
   writeRelatedCache,
 } from './cache.ts'
@@ -106,6 +112,32 @@ app.post('/api/related', async (req, res) => {
         ? 'Semantic Scholar is busy right now. Try again in a minute.'
         : "Couldn't reach Semantic Scholar to look up related papers.",
     })
+  }
+})
+
+// Answers a student's question from the paper's text, citing passages.
+// Body: AskRequest (shared/ask.ts).
+app.post('/api/ask', async (req, res) => {
+  const request = parseAskRequest(req.body)
+  if (typeof request === 'string') {
+    res.status(400).json({ error: request })
+    return
+  }
+
+  const key = askCacheKey(request)
+  const cached = await readAskCache(key)
+  if (cached) {
+    res.json(cached)
+    return
+  }
+
+  try {
+    const answer = await askPaper(request)
+    await writeAskCache(key, answer)
+    res.json(answer)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: friendlyError(error) })
   }
 })
 

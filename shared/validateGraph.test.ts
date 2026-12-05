@@ -97,6 +97,14 @@ describe('validateGraph', () => {
     expect(study?.groups.map((g) => g.name)).toEqual(['placebo'])
   })
 
+  it('keeps "states no limitations" apart from "limitations not extracted"', () => {
+    const withLimits = (limitations?: unknown) =>
+      validateGraph({ title: 't', nodes: [claim('c1')], edges: [], context: { ...context, limitations } }).context
+    expect(withLimits([fact, { text: 'no source' }])?.limitations).toEqual([fact])
+    expect(withLimits([])?.limitations).toEqual([])
+    expect(withLimits(undefined)).not.toHaveProperty('limitations')
+  })
+
   it('rejects an answer that is not a graph', () => {
     expect(() => validateGraph(null)).toThrow(BadOutputError)
     expect(() => validateGraph([])).toThrow(BadOutputError)

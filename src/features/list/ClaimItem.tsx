@@ -7,6 +7,8 @@ import Quote from '@/components/Quote'
 import SourceMeta from '@/components/SourceMeta'
 
 type ClaimItemProps = {
+  // The element id, so the Weak spots box can scroll to this claim.
+  id?: string
   claim: GraphNode
   links: Link[]
   // Every claim's number, from getClaimLabels.
@@ -14,9 +16,9 @@ type ClaimItemProps = {
   onShowInPdf?: (node: GraphNode) => void
 }
 
-function ClaimItem({ claim, links, claimLabels, onShowInPdf }: ClaimItemProps) {
+function ClaimItem({ id, claim, links, claimLabels, onShowInPdf }: ClaimItemProps) {
   return (
-    <details className="collapse collapse-arrow border border-base-300 bg-base-100">
+    <details id={id} className="collapse collapse-arrow border border-base-300 bg-base-100">
       <summary className="collapse-title">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <span className="badge badge-primary badge-sm shrink-0">
