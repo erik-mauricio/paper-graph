@@ -18,6 +18,7 @@ function ArgumentNode({ id, data, selected }: NodeProps<ArgumentFlowNode>) {
   const { node } = data
   const actions = useContext(GraphActionsContext)
   const locked = actions?.isLocked(id) ?? false
+  const partial = node.source?.support === 'partial'
 
   // The node a link is being drawn from: by dragging a "+", or in link mode.
   const draggingFrom = useConnection((c) => (c.inProgress ? c.fromNode.id : null))
@@ -101,7 +102,7 @@ function ArgumentNode({ id, data, selected }: NodeProps<ArgumentFlowNode>) {
             edited
           </span>
         )}
-        {(data.weakness || node.source?.verified === false) && (
+        {(data.weakness || node.source?.verified === false || partial) && (
           <span className="ml-auto flex gap-1">
             {data.weakness && (
               <span className="badge badge-xs badge-warning" title={WEAKNESS[data.weakness].title}>
@@ -111,6 +112,14 @@ function ArgumentNode({ id, data, selected }: NodeProps<ArgumentFlowNode>) {
             {node.source?.verified === false && (
               <span className="badge badge-xs badge-warning" title="This quote was not found in the paper's text">
                 unverified
+              </span>
+            )}
+            {partial && (
+              <span
+                className="badge badge-xs badge-warning"
+                title={`The quote only partly backs this${node.source?.gap ? `: ${node.source.gap}` : ''}`}
+              >
+                partly supported
               </span>
             )}
           </span>

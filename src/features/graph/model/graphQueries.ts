@@ -162,6 +162,8 @@ export type WeakSpots = {
   onlyChallenged: GraphNode[]
   // Nodes whose quote wasn't found word-for-word in the paper.
   unverified: GraphNode[]
+  // Nodes whose quote, by the AI's rating, backs only part of what they say.
+  partial: GraphNode[]
 }
 
 export function getWeakSpots(graph: PaperGraph): WeakSpots {
@@ -181,10 +183,11 @@ export function getWeakSpots(graph: PaperGraph): WeakSpots {
     noEvidence,
     onlyChallenged,
     unverified: graph.nodes.filter((n) => n.source?.verified === false),
+    partial: graph.nodes.filter((n) => n.source?.support === 'partial'),
   }
 }
 
 // How many weak spots there are in all.
 export function countWeakSpots(spots: WeakSpots): number {
-  return spots.noEvidence.length + spots.onlyChallenged.length + spots.unverified.length
+  return spots.noEvidence.length + spots.onlyChallenged.length + spots.unverified.length + spots.partial.length
 }

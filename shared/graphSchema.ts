@@ -14,6 +14,20 @@ const sourceSchema = {
   additionalProperties: false,
 }
 
+// A node's source: the quote plus how fully it backs the node's text (gap is
+// empty when support is full). Overview facts use the plain sourceSchema.
+const nodeSourceSchema = {
+  type: 'object',
+  properties: {
+    page: { type: 'integer' },
+    quote: { type: 'string' },
+    support: { type: 'string', enum: ['full', 'partial'] },
+    gap: { type: 'string' },
+  },
+  required: ['page', 'quote', 'support', 'gap'],
+  additionalProperties: false,
+}
+
 // A plain-language point plus where it comes from (the Fact type).
 const factSchema = {
   type: 'object',
@@ -83,7 +97,7 @@ export const graphSchema = {
           id: { type: 'string' },
           type: { type: 'string', enum: ['claim', 'evidence', 'method'] },
           text: { type: 'string' },
-          source: sourceSchema,
+          source: nodeSourceSchema,
         },
         required: ['id', 'type', 'text', 'source'],
         additionalProperties: false,

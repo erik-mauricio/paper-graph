@@ -24,7 +24,11 @@ const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1)
 function quoteOf(node: GraphNode, indent = ''): string[] {
   if (!node.source) return []
   const unverified = node.source.verified === false ? ' · not found word-for-word in the PDF' : ''
-  return [`${indent}> “${oneLine(node.source.quote)}” (p. ${node.source.page}${unverified})`]
+  const lines = [`${indent}> “${oneLine(node.source.quote)}” (p. ${node.source.page}${unverified})`]
+  if (node.source.support === 'partial') {
+    lines.push(`${indent}>`, `${indent}> ⚠ Partly supported: ${oneLine(node.source.gap ?? 'the quote backs only part of this.')}`)
+  }
+  return lines
 }
 
 // Marks the user's own nodes, so the export shows what the AI found and what they added.

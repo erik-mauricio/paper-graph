@@ -24,6 +24,28 @@ describe('validateGraph', () => {
     expect(validateGraph(raw)).toEqual(raw)
   })
 
+  it("keeps a node's support rating, and a gap only on a partial one", () => {
+    const rated = (id: string, rating: object) => claim(id, { source: { ...source, ...rating } })
+    const graph = validateGraph({
+      title: 't',
+      nodes: [
+        rated('c1', { support: 'partial', gap: ' Only one group. ' }),
+        rated('c2', { support: 'full', gap: '' }),
+        rated('c3', { support: 'full', gap: 'stray gap' }),
+        rated('c4', { support: 'partial', gap: '  ' }),
+        rated('c5', { support: 'mostly', gap: 'x' }),
+      ],
+      edges: [],
+    })
+    expect(graph.nodes.map((n) => n.source)).toEqual([
+      { ...source, support: 'partial', gap: 'Only one group.' },
+      { ...source, support: 'full' },
+      { ...source, support: 'full' },
+      { ...source, support: 'partial' },
+      source,
+    ])
+  })
+
   it('drops nodes with no text, an unknown type, or a repeated id', () => {
     const raw = {
       title: 't',

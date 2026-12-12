@@ -14,7 +14,14 @@ export type Source = {
   quote: string
   // Set after extraction: true if the quote was found in the paper's text.
   verified?: boolean
+  // Set by the AI on nodes: how fully the quote backs the node's own text.
+  // Missing on old graphs, overview facts, and the user's own nodes.
+  support?: Support
+  // When support is 'partial': what the node says that the quote doesn't.
+  gap?: string
 }
+
+export type Support = 'full' | 'partial'
 
 export type GraphNode = {
   id: string

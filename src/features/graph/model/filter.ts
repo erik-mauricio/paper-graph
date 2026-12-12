@@ -20,7 +20,7 @@ export function isFiltering(filter: GraphFilter): boolean {
 // The ids of every weak spot (graphQueries getWeakSpots).
 export function weakSpotIds(graph: PaperGraph): Set<string> {
   const spots = getWeakSpots(graph)
-  return new Set([...spots.noEvidence, ...spots.onlyChallenged, ...spots.unverified].map((n) => n.id))
+  return new Set([...spots.noEvidence, ...spots.onlyChallenged, ...spots.unverified, ...spots.partial].map((n) => n.id))
 }
 
 // The nodes that pass, in graph order. With several type chips on, a node

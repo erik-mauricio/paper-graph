@@ -9,6 +9,7 @@ import type { PaperGraph } from '@shared/graph'
 // - contradicting evidence (e6)
 // - evidence with no links (e8)
 // - methods linked to the results they produced (m1-m3), and a study design overview
+// - a claim its own quote only partly backs (c3: one 30-minute nap vs. all short naps)
 export const sampleGraph: PaperGraph = {
   title: 'Sleep Duration and Memory Consolidation in Undergraduate Students',
   context: {
@@ -136,6 +137,8 @@ export const sampleGraph: PaperGraph = {
         page: 8,
         quote:
           'A 30-minute nap did not produce recall comparable to a full night of sleep.',
+        support: 'partial',
+        gap: 'The study tested only a 30-minute nap; the claim covers all short naps.',
       },
     },
     {
