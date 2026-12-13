@@ -170,17 +170,28 @@ export function addNode(s: EditorState, node: GraphNode, sectionId: string | nul
   }
 }
 
-// Changes a node's type or text. AI-made nodes get marked as edited.
+// Changes a node's type or text. AI-made nodes get marked as edited. New text
+// drops the AI's rating of how fully the quote backs it, which was about the old text.
 export function updateNode(s: EditorState, id: string, patch: Partial<Pick<GraphNode, 'type' | 'text'>>): EditorState {
   return {
     ...s,
     graph: {
       ...s.graph,
-      nodes: s.graph.nodes.map((n) =>
-        n.id === id ? { ...n, ...patch, edited: n.origin !== 'user' ? true : n.edited } : n,
-      ),
+      nodes: s.graph.nodes.map((n) => {
+        if (n.id !== id) return n
+        const edited = n.origin !== 'user' ? true : n.edited
+        const textChanged = patch.text !== undefined && patch.text !== n.text
+        return { ...n, ...patch, edited, ...(textChanged && n.source && { source: withoutRating(n.source) }) }
+      }),
     },
   }
+}
+
+function withoutRating(source: Source): Source {
+  const rest = { ...source }
+  delete rest.support
+  delete rest.gap
+  return rest
 }
 
 // Saves where a node was dragged to (and which section it landed in).

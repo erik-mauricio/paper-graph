@@ -2,12 +2,12 @@
 // plus checks for the request and the model's answer. Used by ask.ts, and
 // ../cache.ts (ASK_PROMPT_VERSION). Bump ASK_PROMPT_VERSION when they change.
 import type { AskAnswer, AskFocus, AskRequest, AskTurn } from '../../shared/ask.ts'
-import { MAX_HISTORY, MAX_QUESTION_LENGTH } from '../../shared/ask.ts'
+import { MAX_GAP_LENGTH, MAX_HISTORY, MAX_QUESTION_LENGTH } from '../../shared/ask.ts'
 import type { NodeType, PageText } from '../../shared/graph.ts'
 import { BadOutputError, toSource } from '../../shared/validateGraph.ts'
 
 // Bump this whenever INSTRUCTIONS change, so cached answers from the old prompt are not reused.
-export const ASK_PROMPT_VERSION = 1
+export const ASK_PROMPT_VERSION = 2
 
 const NODE_TYPES: NodeType[] = ['claim', 'evidence', 'method', 'note']
 
@@ -50,7 +50,8 @@ export const askSchema = {
 
 function focusText(focus: AskFocus): string {
   const quote = focus.source ? `\nIts quote from the paper (page ${focus.source.page}): "${focus.source.quote}"` : ''
-  return `The student is looking at this part of the paper's argument, from a map of its claims and evidence:\n${focus.label}: ${focus.text}${quote}`
+  const gap = focus.gap ? `\nThe map flags that this quote only partly backs that text: ${focus.gap}` : ''
+  return `The student is looking at this part of the paper's argument, from a map of its claims and evidence:\n${focus.label}: ${focus.text}${quote}${gap}`
 }
 
 function historyText(history: AskTurn[]): string {
@@ -105,7 +106,8 @@ export function parseAskRequest(body: unknown): AskRequest | string {
   const focus = value.focus as Partial<AskFocus> | undefined
   if (focus && typeof focus.text === 'string' && typeof focus.label === 'string' && NODE_TYPES.includes(focus.type!)) {
     const source = toSource(focus.source)
-    request.focus = { type: focus.type!, label: focus.label, text: focus.text, ...(source && { source }) }
+    const gap = typeof focus.gap === 'string' ? focus.gap.trim().slice(0, MAX_GAP_LENGTH) : ''
+    request.focus = { type: focus.type!, label: focus.label, text: focus.text, ...(source && { source }), ...(gap && { gap }) }
   }
 
   if (Array.isArray(value.history)) {

@@ -8,7 +8,7 @@ const graph: PaperGraph = {
   title: 'Sleep and\nmemory',
   nodes: [
     { id: 'c1', type: 'claim', text: 'Sleep helps memory.', source: { page: 1, quote: 'Sleep\nhelps.', verified: true } },
-    { id: 'c2', type: 'claim', text: 'Naps help too.', source: { page: 2, quote: 'Naps help.' } },
+    { id: 'c2', type: 'claim', text: 'Naps help too.', source: { page: 2, quote: 'Naps help.', support: 'partial', gap: 'Only\nshort naps.' } },
     { id: 'c3', type: 'claim', text: 'A claim with nothing behind it.' },
     { id: 'e1', type: 'evidence', text: 'Recall rose 20%.', source: { page: 3, quote: 'rose by 20%', verified: false } },
     { id: 'e2', type: 'evidence', text: 'One study found no effect.', source: { page: 4, quote: 'no effect' } },
@@ -46,6 +46,10 @@ describe('toMarkdown', () => {
     expect(md).toContain('- **Challenged by** evidence: One study found no effect.\n  > “no effect” (p. 4)')
     expect(md).toContain('- **Backed by** claim 1a: Naps help too.')
     expect(md).toContain('  - Backed by method: Two groups, one slept.')
+  })
+
+  it('flags a quote that only partly backs its node, with the gap', () => {
+    expect(md).toContain('> “Naps help.” (p. 2)\n>\n> ⚠ Partly supported: Only short naps.')
   })
 
   it("marks the user's own nodes and says when a claim has nothing behind it", () => {

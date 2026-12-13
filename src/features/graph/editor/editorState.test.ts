@@ -61,6 +61,20 @@ describe('updateNode', () => {
     expect(s.graph.nodes.find((n) => n.id === 'c1')).toMatchObject({ text: 'Changed', edited: true })
     expect(s.graph.nodes.find((n) => n.id === 'u1')?.edited).toBeUndefined()
   })
+
+  it("drops the quote's support rating when the text changes, not the type", () => {
+    const c3 = (s: edit.EditorState) => s.graph.nodes.find((n) => n.id === 'c3')!
+    let s = start()
+    expect(c3(s).source?.support).toBe('partial')
+
+    s = edit.updateNode(s, 'c3', { type: 'evidence', text: c3(s).text })
+    expect(c3(s).source).toMatchObject({ support: 'partial', gap: expect.any(String) })
+
+    s = edit.updateNode(s, 'c3', { text: 'A 30-minute nap cannot replace a full night of sleep.' })
+    expect(c3(s).source).not.toHaveProperty('support')
+    expect(c3(s).source).not.toHaveProperty('gap')
+    expect(c3(s).source?.quote).toMatch(/30-minute nap/)
+  })
 })
 
 describe('setNodeSection', () => {

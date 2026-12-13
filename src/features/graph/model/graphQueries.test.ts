@@ -113,7 +113,21 @@ describe('getWeakSpots', () => {
     expect(ids(getWeakSpots(g).unverified)).toEqual(['e1'])
   })
 
-  it('finds none in the sample paper', () => {
-    expect(countWeakSpots(getWeakSpots(sampleGraph))).toBe(0)
+  it('finds nodes whose quote only partly backs them, and counts them', () => {
+    const g = graph(['a'], [], 'supports', [
+      { id: 'e1', type: 'evidence', text: 'x', source: { page: 1, quote: 'q', support: 'partial', gap: 'g' } },
+      { id: 'e2', type: 'evidence', text: 'y', source: { page: 1, quote: 'q', support: 'full' } },
+      { id: 'e3', type: 'evidence', text: 'z', source: { page: 1, quote: 'q' } },
+    ])
+    const spots = getWeakSpots(g)
+    expect(ids(spots.partial)).toEqual(['e1'])
+    // Claim a has no evidence, plus the partial quote.
+    expect(countWeakSpots(spots)).toBe(2)
+  })
+
+  it('finds only the partly supported nap claim in the sample paper', () => {
+    const spots = getWeakSpots(sampleGraph)
+    expect(ids(spots.partial)).toEqual(['c3'])
+    expect(countWeakSpots(spots)).toBe(1)
   })
 })

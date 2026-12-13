@@ -1,6 +1,7 @@
 // The box at the top of the List view naming the graph's weak spots
 // (graphQueries getWeakSpots): claims with nothing behind them, claims that are
-// only challenged, and quotes not found in the paper. Hidden when there are none.
+// only challenged, quotes not found in the paper, and quotes that only partly
+// back their node. Hidden when there are none.
 import type { ReactNode } from 'react'
 import type { GraphNode } from '@shared/graph'
 import { countWeakSpots, type WeakSpots } from '@/features/graph/model/graphQueries'
@@ -27,7 +28,8 @@ function WeakSpotsBox({ spots, claimLabels, onGoToClaim, onShowInPdf }: WeakSpot
             Weak spots ({count})
           </h2>
           <p className="text-sm text-base-content/70">
-            Places where the argument looks thin, or where the AI's quote couldn't be found in the paper.
+            Places where the argument looks thin, or where the AI's quote couldn't be found in the paper or
+            backs only part of what it says.
           </p>
         </div>
 
@@ -48,6 +50,23 @@ function WeakSpotsBox({ spots, claimLabels, onGoToClaim, onShowInPdf }: WeakSpot
             <div className="flex items-start gap-2">
               <TypeBadge type={node.type} number={claimLabels.get(node.id)} className="shrink-0" />
               <span className="flex-1 font-reading text-sm">{node.text}</span>
+              {onShowInPdf && (
+                <button type="button" className="btn btn-ghost btn-xs shrink-0" onClick={() => onShowInPdf(node)}>
+                  Check in PDF
+                </button>
+              )}
+            </div>
+          )}
+        </Group>
+
+        <Group title="Quote only partly backs this" nodes={spots.partial}>
+          {(node) => (
+            <div className="flex items-start gap-2">
+              <TypeBadge type={node.type} number={claimLabels.get(node.id)} className="shrink-0" />
+              <div className="flex flex-1 flex-col">
+                <span className="font-reading text-sm">{node.text}</span>
+                {node.source?.gap && <span className="text-xs text-base-content/70">{node.source.gap}</span>}
+              </div>
               {onShowInPdf && (
                 <button type="button" className="btn btn-ghost btn-xs shrink-0" onClick={() => onShowInPdf(node)}>
                   Check in PDF

@@ -78,7 +78,8 @@ function ResultsPage({ graph, file, paperId, pages, fileName, onReset }: Results
     if (conversation.busy) return
     const label = typeLabel(node.type, getClaimLabels(editor.graph).get(node.id))
     const source = node.source && { page: node.source.page, quote: node.source.quote }
-    void conversation.ask(EXPLAIN_QUESTION, { type: node.type, label, text: node.text, ...(source && { source }) })
+    const gap = node.source?.support === 'partial' ? node.source.gap : undefined
+    void conversation.ask(EXPLAIN_QUESTION, { type: node.type, label, text: node.text, ...(source && { source }), ...(gap && { gap }) })
   }
 
   // Scrolls the PDF to a node's (or fact's) quote, without changing what's on screen.

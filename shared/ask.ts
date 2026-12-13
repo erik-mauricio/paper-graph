@@ -10,6 +10,8 @@ export type AskFocus = {
   label: string
   text: string
   source?: Source
+  // When the map flags the quote as only partly backing the text: what's missing.
+  gap?: string
 }
 
 // An earlier question and its answer, so follow-ups ("why?") make sense.
@@ -35,3 +37,4 @@ export type AskAnswer = {
 // Limits the server enforces (the app keeps to them too).
 export const MAX_QUESTION_LENGTH = 1000
 export const MAX_HISTORY = 3
+export const MAX_GAP_LENGTH = 300

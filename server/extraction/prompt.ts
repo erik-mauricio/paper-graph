@@ -3,7 +3,7 @@
 import type { PageText } from '../../shared/graph.ts'
 
 // Bump this whenever INSTRUCTIONS change, so cached graphs from the old prompt are not reused.
-export const PROMPT_VERSION = 4
+export const PROMPT_VERSION = 5
 
 const INSTRUCTIONS = `
 You are analyzing a research paper to help a student understand it: what it is about,
@@ -51,6 +51,14 @@ Rules:
 - Give every item a short "text" summary in your own words (one sentence).
 - Give every item a "quote" copied WORD FOR WORD from the paper text below, one or two
   sentences long, plus the page number it appears on. Do not paraphrase quotes.
+- For every claim, evidence, and method, say how fully its quote backs its "text".
+  "support" is "full" if the quote by itself backs everything the text says. It is
+  "partial" if the text goes beyond the quote: a broader population, stronger wording,
+  a cause where the quote shows only a correlation, a general rule drawn from one
+  condition, or a detail the quote doesn't contain. When partial, "gap" names what the
+  quote doesn't cover, in one short sentence; when full, "gap" is "". Prefer writing a
+  text the quote fully backs; use "partial" when the authors themselves claim more
+  than the quote shows.
 - Never invent details the paper does not state, such as a control group or sample size.
   Leave a list empty instead.
 - Use ids "c1", "c2", ... for claims, "e1", "e2", ... for evidence, "m1", "m2", ... for

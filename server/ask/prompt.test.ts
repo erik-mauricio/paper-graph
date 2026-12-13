@@ -30,6 +30,18 @@ describe('parseAskRequest', () => {
     })
   })
 
+  it("keeps a focus's gap trimmed and capped, and drops an empty or non-text one", () => {
+    const focus = { type: 'claim', label: 'Claim 3', text: 'Naps fail.' }
+    const gapOf = (gap: unknown) => {
+      const request = parseAskRequest({ pages, question: 'q', focus: { ...focus, gap } })
+      return typeof request === 'string' ? request : request.focus?.gap
+    }
+    expect(gapOf('  Only a 30-minute nap.  ')).toBe('Only a 30-minute nap.')
+    expect(gapOf('x'.repeat(500))).toHaveLength(300)
+    expect(gapOf('   ')).toBeUndefined()
+    expect(gapOf(42)).toBeUndefined()
+  })
+
   it('keeps only the last three well-formed turns of history', () => {
     const turn = (n: number) => ({ question: `q${n}`, answer: `a${n}` })
     const history = [turn(1), turn(2), { question: 'broken' }, turn(3), turn(4)]
@@ -58,6 +70,14 @@ describe('buildAskPrompt', () => {
     ].map((part) => prompt.indexOf(part))
     expect(order.every((at) => at >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+
+  it("tells the model when the map flags the focus's quote as only partly backing it", () => {
+    const focus = { type: 'claim' as const, label: 'Claim 3', text: 'Naps fail.', gap: 'Only a 30-minute nap.' }
+    expect(buildAskPrompt({ pages, question: 'q', focus }, pages)).toContain(
+      'The map flags that this quote only partly backs that text: Only a 30-minute nap.',
+    )
+    expect(buildAskPrompt({ pages, question: 'q', focus: { ...focus, gap: undefined } }, pages)).not.toContain('partly backs')
   })
 
   it('leaves out the focus and history sections when there are none', () => {

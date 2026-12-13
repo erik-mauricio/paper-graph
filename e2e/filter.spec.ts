@@ -41,8 +41,19 @@ test('type chips show only those kinds of node', async ({ page }) => {
   await expect.poll(() => opacity(page, 'c1')).toBe('1')
 })
 
-test('the weak spots chip is off when there are none', async ({ page }) => {
-  await expect(page.getByRole('group', { name: 'Show only' }).getByRole('button', { name: /Weak spots/ })).toBeDisabled()
+test('the weak spots chip shows only weak spots, and is off when there are none', async ({ page }) => {
+  const weak = page.getByRole('group', { name: 'Show only' }).getByRole('button', { name: /Weak spots/ })
+  // The sample's one weak spot: c3, whose quote only partly backs it.
+  await weak.click()
+  await expect.poll(() => opacity(page, 'c3')).toBe('1')
+  await expect.poll(() => opacity(page, 'c1')).toBe('0.25')
+  await page.getByRole('group', { name: 'Show only' }).getByRole('button', { name: 'Clear' }).click()
+
+  // New text drops the AI's rating, leaving no weak spots.
+  await node(page, 'c3').dblclick()
+  await page.locator('dialog[open] textarea').fill('A 30-minute nap does not replace a full night of sleep.')
+  await page.locator('dialog[open] button[type="submit"]').click()
+  await expect(weak).toBeDisabled()
 })
 
 test('Ctrl/Cmd+F focuses the search', async ({ page }) => {

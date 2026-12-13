@@ -8,6 +8,7 @@ import { NODE_WIDTH } from '@/features/graph/model/layout'
 import type { Box } from '@/features/graph/canvas/geometry'
 import LockIcon from '@/components/LockIcon'
 import Quote from '@/components/Quote'
+import SupportGap from '@/components/SupportGap'
 
 type LockedCardProps = {
   node: GraphNode
@@ -106,6 +107,7 @@ function LockedCard({ node, claimLabel, x, y, expanded, onMove, onToggleExpanded
       </button>
 
       {expanded && node.source && <Quote text={node.source.quote} />}
+      {expanded && node.source && <SupportGap source={node.source} />}
     </div>
   )
 }

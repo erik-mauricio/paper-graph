@@ -30,7 +30,8 @@ describe('filterNodes', () => {
       ...sampleGraph,
       nodes: [...sampleGraph.nodes, { id: 'lonely', type: 'claim', text: 'Nothing backs this.' }],
     }
-    expect(ids(graph, '', ['weak'])).toEqual(['lonely'])
+    // c3's quote only partly backs it (sampleGraph).
+    expect(ids(graph, '', ['weak'])).toEqual(['c3', 'lonely'])
     expect(ids(graph, '', ['weak', 'evidence'])).toEqual([])
   })
 })
