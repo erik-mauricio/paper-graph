@@ -2,6 +2,9 @@
 // this"). Shared by the server (server/ask/) and the app (src/features/ask/).
 import type { NodeType, PageText, Source } from './graph.ts'
 
+// Ask the paper is off for now. Set to true to bring it back (the UI and /api/ask).
+export const ASK_ENABLED = false
+
 // The part of the paper the question is about, e.g. the node "Explain this"
 // was clicked on.
 export type AskFocus = {

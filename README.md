@@ -82,6 +82,7 @@ src/features/list/      the List view
 src/features/overview/  the Overview view: summary, background, study design (groups, measures), methods
 src/features/library/   the paper id (a hash of the PDF), saved papers in IndexedDB, Recent papers list
 src/features/ask/       Ask the paper: the side panel, its conversation, and "Explain this" on a node
+                        (turned off for now: set ASK_ENABLED in shared/ask.ts to bring it back)
 src/features/related/   Related work in the Overview: reviews, papers it builds on, similar papers
 src/features/pdf/       PDF reader, highlights, annotations sidebar
 src/components/         small UI pieces shared by several features

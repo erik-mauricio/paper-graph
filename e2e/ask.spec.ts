@@ -1,5 +1,9 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
+import { ASK_ENABLED } from '../shared/ask'
 import { node, openSample } from './helpers'
+
+// Ask the paper is turned off for now (shared/ask.ts); graph.spec.ts checks it's hidden.
+test.skip(!ASK_ENABLED, 'Ask the paper is turned off')
 
 test.beforeEach(async ({ page }) => openSample(page))
 

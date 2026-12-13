@@ -1,6 +1,7 @@
 // The API (Express). POST /api/extract turns a paper's page text into a
 // claims-and-evidence graph; POST /api/related finds related work on Semantic
-// Scholar; POST /api/ask answers a question about the paper. All are served
+// Scholar; POST /api/ask answers a question about the paper (turned off for
+// now: ASK_ENABLED in shared/ask.ts). All are served
 // from the cache when possible (cache.ts; off on Vercel). If ACCESS_CODE is
 // set, every route needs it (access.ts). Run locally by index.ts, on Vercel
 // by vercel.ts.
@@ -21,6 +22,7 @@ import {
 } from './cache.ts'
 import { extractGraph } from './extraction/gemini.ts'
 import { findRelatedWork, RelatedBusyError } from './related/semanticScholar.ts'
+import { ASK_ENABLED } from '../shared/ask.ts'
 import { validateGraph } from '../shared/validateGraph.ts'
 
 // Turns Gemini errors into messages a user can understand.
@@ -121,6 +123,11 @@ app.post('/api/related', async (req, res) => {
 // Answers a student's question from the paper's text, citing passages.
 // Body: AskRequest (shared/ask.ts).
 app.post('/api/ask', async (req, res) => {
+  if (!ASK_ENABLED) {
+    res.status(404).json({ error: 'Ask the paper is turned off.' })
+    return
+  }
+
   const request = parseAskRequest(req.body)
   if (typeof request === 'string') {
     res.status(400).json({ error: request })

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { ASK_ENABLED } from '../shared/ask'
 import { argumentNodes, center, drag, edges, node, openSample, picker, plusOf, saved } from './helpers'
 
 test.beforeEach(async ({ page }) => openSample(page))
@@ -105,4 +106,14 @@ test('double-click adds a node on empty canvas and edits a node', async ({ page 
 
   await node(page, 'c4').dblclick()
   await expect(page.locator('dialog[open] h3')).toHaveText('Edit node')
+})
+
+// Ask the paper is turned off for now (shared/ask.ts): no Ask button, no "Explain this".
+test('Ask the paper is hidden while it is turned off', async ({ page }) => {
+  test.skip(ASK_ENABLED, 'Ask the paper is on')
+  await expect(page.getByRole('button', { name: 'Ask', exact: true })).toHaveCount(0)
+  await node(page, 'c1').click()
+  const details = page.getByRole('complementary', { name: /details/ })
+  await expect(details.getByRole('button', { name: 'Edit' })).toBeVisible()
+  await expect(details.getByRole('button', { name: 'Explain this' })).toHaveCount(0)
 })

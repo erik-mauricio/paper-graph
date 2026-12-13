@@ -2,6 +2,7 @@
 // (optional) on the right, plus the add/edit node dialog, the undo toast, and
 // the Ask the paper drawer.
 import { useState, type CSSProperties } from 'react'
+import { ASK_ENABLED } from '@shared/ask'
 import type { GraphNode, PageText, PaperGraph, Source } from '@shared/graph'
 import AppNavbar from '@/app/AppNavbar'
 import { typeLabel } from '@/components/nodeTypes'
@@ -157,20 +158,22 @@ function ResultsPage({ graph, file, paperId, pages, fileName, onReset }: Results
                 <ViewTab label="List" active={view === 'list'} onClick={() => setView('list')} />
                 <ViewTab label="Overview" active={view === 'overview'} onClick={() => setView('overview')} />
               </div>
-              <div
-                className="tooltip tooltip-bottom hidden lg:block"
-                data-tip={conversation.available ? 'Ask questions about the paper' : 'No paper text to ask about'}
-              >
-                <button
-                  type="button"
-                  className={`btn btn-sm ${askOpen ? 'btn-active' : ''}`}
-                  aria-pressed={askOpen}
-                  disabled={!conversation.available}
-                  onClick={() => setAskOpen((open) => !open)}
+              {ASK_ENABLED && (
+                <div
+                  className="tooltip tooltip-bottom hidden lg:block"
+                  data-tip={conversation.available ? 'Ask questions about the paper' : 'No paper text to ask about'}
                 >
-                  Ask
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${askOpen ? 'btn-active' : ''}`}
+                    aria-pressed={askOpen}
+                    disabled={!conversation.available}
+                    onClick={() => setAskOpen((open) => !open)}
+                  >
+                    Ask
+                  </button>
+                </div>
+              )}
               <div className="tooltip tooltip-bottom hidden lg:block" data-tip={pdfTip}>
                 <button
                   type="button"
@@ -197,7 +200,7 @@ function ResultsPage({ graph, file, paperId, pages, fileName, onReset }: Results
                 paper={{ id: paperId, fileName, context: graph.context }}
                 onSelectNode={pdfOpen ? jumpTo : undefined}
                 onShowInPdf={onShowInPdf}
-                onExplainNode={conversation.available ? explain : undefined}
+                onExplainNode={ASK_ENABLED && conversation.available ? explain : undefined}
                 onAddNode={nodeForm.openAdd}
                 onEditNode={nodeForm.openEdit}
                 focusRequest={nodeForm.focus}
@@ -246,12 +249,14 @@ function ResultsPage({ graph, file, paperId, pages, fileName, onReset }: Results
           <DockButton label="List" active={!mobilePdf && view === 'list'} onClick={() => showMobile('list')} />
           <DockButton label="Overview" active={!mobilePdf && view === 'overview'} onClick={() => showMobile('overview')} />
           <DockButton label="PDF" active={mobilePdf} disabled={!file} onClick={() => showMobile('pdf')} />
-          <DockButton
-            label="Ask"
-            active={askOpen}
-            disabled={!conversation.available}
-            onClick={() => setAskOpen(true)}
-          />
+          {ASK_ENABLED && (
+            <DockButton
+              label="Ask"
+              active={askOpen}
+              disabled={!conversation.available}
+              onClick={() => setAskOpen(true)}
+            />
+          )}
         </nav>
 
         {nodeForm.modalProps && <NodeFormModal {...nodeForm.modalProps} />}
@@ -266,22 +271,24 @@ function ResultsPage({ graph, file, paperId, pages, fileName, onReset }: Results
         )}
       </div>
 
-      <div className="drawer-side z-40">
-        <label htmlFor="ask-drawer" aria-label="Close Ask the paper" className="drawer-overlay" />
-        <AskPanel
-          conversation={conversation}
-          open={askOpen}
-          onClose={() => setAskOpen(false)}
-          onShowInPdf={
-            file
-              ? (item) => {
-                  setAskOpen(false)
-                  showInPdf(item)
-                }
-              : undefined
-          }
-        />
-      </div>
+      {ASK_ENABLED && (
+        <div className="drawer-side z-40">
+          <label htmlFor="ask-drawer" aria-label="Close Ask the paper" className="drawer-overlay" />
+          <AskPanel
+            conversation={conversation}
+            open={askOpen}
+            onClose={() => setAskOpen(false)}
+            onShowInPdf={
+              file
+                ? (item) => {
+                    setAskOpen(false)
+                    showInPdf(item)
+                  }
+                : undefined
+            }
+          />
+        </div>
+      )}
     </div>
   )
 }
