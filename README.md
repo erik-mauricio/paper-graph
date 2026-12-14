@@ -4,17 +4,68 @@ PaperGraph turns a research paper into an interactive **argument graph**. Upload
 
 It's a course project aimed at students and early-career programmers reading technical papers.
 
-## Quick start
+**Repository:** https://github.com/erik-mauricio/paper-graph
+
+## Requirements
+
+- **Node.js 20.19+ or 22.12+** (Vite 8 needs one of these) and npm
+- **A Gemini API key**, free from [Google AI Studio](https://aistudio.google.com/apikey)
+- **Google Chrome**, only if you want to run the browser tests
+
+`npm install` installs everything else. The main packages are:
+
+| Package | Used for |
+|---|---|
+| `react`, `react-dom` | The app's UI |
+| `@xyflow/react`, `@dagrejs/dagre` | Drawing the graph and laying it out |
+| `pdfjs-dist` | Reading and showing the PDF in the browser |
+| `tailwindcss`, `daisyui` | Styling and themes |
+| `express` | The API server |
+| `@google/genai` | Calling Gemini |
+| `html-to-image` | PNG export |
+| `vite`, `typescript`, `tsx`, `concurrently` | Building and running in development |
+| `vitest`, `@playwright/test`, `eslint` | Tests and linting |
+
+## Installation and setup
+
+1. Clone the repository and install the dependencies:
+
+   ```bash
+   git clone https://github.com/erik-mauricio/paper-graph.git
+   cd paper-graph
+   npm install
+   ```
+
+2. Create a file named `.env` in the project folder with at least your Gemini key:
+
+   ```bash
+   GEMINI_API_KEY=your-key
+   ```
+
+### Environment variables
+
+| Variable | Required? | What it does |
+|---|---|---|
+| `GEMINI_API_KEY` | **Yes** | Key for the Gemini API. The server won't start without it. |
+| `GEMINI_MODEL` | No | A Gemini model to try first. It falls back to `gemini-3.6-flash`, then `gemini-3.5-flash-lite`. |
+| `SEMANTIC_SCHOLAR_API_KEY` | No | Makes related-work lookups more reliable. Free from semanticscholar.org. |
+| `ACCESS_CODE` | No | If set, people must enter this code before they can use the app. Recommended when deployed. |
+| `PORT` | No | Port for the API server. Default `3001`. |
+| `SIMULATE_BUSY` | No | Set to `1` to make every Gemini call fail as "busy", for testing the retry path. |
+
+`.env` holds secrets and is not committed.
+
+## Running PaperGraph
 
 ```bash
-npm install
-echo "GEMINI_API_KEY=your-key" > .env   # optional: GEMINI_MODEL=... to try a model first
-# optional, for reliable related-work lookups: SEMANTIC_SCHOLAR_API_KEY=... (free from semanticscholar.org)
-# optional, to require a code to use the app: ACCESS_CODE=...
-npm run dev                             # app on http://localhost:5173, API on :3001
+npm run dev
 ```
 
-Open **http://localhost:5173/?sample** to work on the UI with a built-in sample graph. It needs no API key and makes no Gemini calls.
+This starts the app at **http://localhost:5173** and the API server at port 3001, and both reload when you change code. Open the app, upload a PDF, and wait for the graph. The first run on a paper takes a while because it calls Gemini. After that it's cached, so opening the same paper again is fast.
+
+To try the UI without an API key, open **http://localhost:5173/?sample**. It loads a built-in sample graph and makes no Gemini calls.
+
+For a production build, run `npm run build` (the output goes to `dist/`). To deploy, see [Deploying](#deploying-vercel-free-plan).
 
 ## Scripts
 
